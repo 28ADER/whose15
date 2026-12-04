@@ -78,7 +78,7 @@ h2{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--soft
 .need{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:6px 10px;border-radius:999px;background:#fff;border:1px solid var(--line)}
 .need.pref{background:linear-gradient(90deg,rgba(91,61,245,.12),rgba(255,61,139,.12));border-color:transparent}.need.pref.no{background:#fff0ee;color:#b0301f}
 .dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
-.legend{height:10px;border-radius:999px;background:linear-gradient(90deg,#f4f2ff,#ddd7ff,#c0b5ff,#a08fff,#8169f7);margin:6px 0 4px}
+.legend{height:10px;border-radius:999px;background:linear-gradient(90deg,#f7f6ff,#e9e5ff,#d7cfff,#c2b6ff,#ab9bfb);margin:6px 0 4px}
 .legend+div{display:flex;justify-content:space-between;font-size:11px;color:var(--soft)}
 .ex{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;font-size:12.5px;font-weight:600;cursor:pointer;margin:0 4px 6px 0;transition:all .2s var(--ease)}
 .ex:hover{border-color:var(--violet);color:var(--violet)}
@@ -251,8 +251,8 @@ const ALLCATS=[...new Set(P.map(p=>p.cat))];
 for(const h of hexes){h.d={};for(const c of ALLCATS)h.d[c]=Infinity;}
 for(const p of P)for(const h of hexes){const d=Math.hypot(p.x-h.x,p.y-h.y);if(d<h.d[p.cat])h.d[p.cat]=d;}
 
-const COLS=['#f4f2ff','#ddd7ff','#c0b5ff','#a08fff','#8169f7'];
-const HEX_OPACITY=0.45;
+const COLS=['#f7f6ff','#e9e5ff','#d7cfff','#c2b6ff','#ab9bfb'];
+const HEX_OPACITY=0.38;
 const layer=L.layerGroup().addTo(map);
 function share(dists,prof,la,lo,x,y){
   const needs=needsOf(prof).filter(n=>!noData(n,la,lo)); let ok=0;
@@ -317,7 +317,7 @@ function showPoint(ll){
       rows+=`<div class="row" ${delay}><div class="ic" style="background:${COLOR.mine}">★</div><div class="t"><b>My place</b><small>${myPlace.name}</small></div><div class="m ${good?'ok':'miss'}">${Math.round(m)} min</div></div>`;continue;}
     n++; let best=null,bd=Infinity;
     for(const p of P) if(catsFor(need).includes(p.cat)&&placeOK(p,need,prof)){const d=Math.hypot(p.x-x,p.y-y);if(d<bd){bd=d;best=p;}
-      if(d<=reach) L.circleMarker([p.la,p.lo],{renderer:poiRenderer,pane:'pois',radius:4.5,color:'#fff',weight:1.2,fillColor:COLOR[need],fillOpacity:.95}).bindTooltip(p.name,{className:'poi'}).addTo(poiLayer);}
+      if(d<=reach&&need!=='food') L.circleMarker([p.la,p.lo],{renderer:poiRenderer,pane:'pois',radius:4.5,color:'#fff',weight:1.2,fillColor:COLOR[need],fillOpacity:.95}).bindTooltip(p.name,{className:'poi'}).addTo(poiLayer);}
     const m=minutes(bd,prof.speed); const good=m<=RULES.minutes;
     facts.push({need:NEED_NAMES[need],nearest:best?best.name:null,minutes:isFinite(m)?Math.round(m):null,within15:good});
     if(best) L.circleMarker([best.la,best.lo],{renderer:poiRenderer,pane:'pois',radius:9,color:'#fff',weight:3,fillColor:COLOR[need],fillOpacity:1}).bindTooltip(`${best.name} · ${Math.round(m)} min`,{permanent:true,direction:'right',offset:[10,0],className:'poi'}).addTo(poiLayer);
