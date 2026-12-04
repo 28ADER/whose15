@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Whose 15 minutes? · Aachen</title>
+<link rel="stylesheet" href="lib/leaflet.css">
+<link rel="stylesheet" href="lib/maplibre-gl.css">
+<style>
+:root{--ink:#1d1d1d;--grey:#6b6b6b;--line:#e3e3e3;--bg:#ffffff;--ok:#3f7d64;--miss:#b4492f}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:Arial,Helvetica,sans-serif;color:var(--ink);background:var(--bg)}
+header{padding:18px 24px;border-bottom:1px solid var(--line)}
+header h1{margin:0;font-size:24px}
+header p{margin:4px 0 0;color:var(--grey);font-size:14px;max-width:760px}
+main{display:grid;grid-template-columns:280px 1fr 340px;height:calc(100% - 118px)}
+aside{padding:20px;overflow:auto}
+#left{border-right:1px solid var(--line)}
+#right{border-left:1px solid var(--line)}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--grey);margin:22px 0 10px}
+h2:first-child{margin-top:0}
+.prof{display:block;width:100%;text-align:left;padding:9px 12px;margin-bottom:6px;border:1px solid var(--line);background:#fff;border-radius:6px;font:inherit;cursor:pointer}
+.prof.on{border-color:var(--ink);background:var(--ink);color:#fff}
+.small{font-size:13px;color:var(--grey);line-height:1.45}
+ul.needs{margin:0;padding-left:18px;font-size:14px;line-height:1.6}
+#map{height:100%}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td{padding:7px 0;border-bottom:1px solid var(--line);vertical-align:top}
+td.r{text-align:right;white-space:nowrap;padding-left:8px}
+.ok{color:var(--ok)}.miss{color:var(--miss)}.na{color:var(--grey)}
+.score{font-size:40px;font-weight:bold;margin:0}
+.bar{height:6px;background:var(--line);border-radius:3px;margin-top:4px}
+.bar i{display:block;height:6px;background:var(--ink);border-radius:3px}
+input,select{width:100%;padding:8px;font:inherit;border:1px solid var(--line);border-radius:6px;margin-bottom:8px}
+button.go{padding:8px 14px;border:0;border-radius:6px;background:var(--ink);color:#fff;font:inherit;cursor:pointer}
+.legend{display:flex;gap:4px;align-items:center;font-size:12px;color:var(--grey);margin-top:8px}
+.legend span{width:22px;height:10px;display:inline-block}
+footer{height:40px;padding:10px 24px;border-top:1px solid var(--line);font-size:12px;color:var(--grey)}
+@media (max-width:900px){main{display:block;height:auto}#map{height:60vh}#left,#right{border:0}}
+</style>
+</head>
+<body>
+<header>
+<h1>Whose 15 minutes?</h1>
+<p>A map of Aachen that shows what you can reach on foot in 15 minutes, depending on who you are. Choose a profile and click anywhere on the map.</p>
+</header>
+<main>
+<aside id="left">
+<h2>Who are you?</h2>
+<div id="profiles"></div>
+<p class="small" id="speed"></p>
+<h2>What you need nearby</h2>
+<ul class="needs" id="needlist"></ul>
+<p class="small">Each need counts as covered if there is at least one place of that type within a 15-minute walk.</p>
+<h2>Map colour</h2>
+<p class="small">Darker hexagons cover more of this profile's needs.</p>
+<div class="legend">0 <span style="background:#f4f1ea"></span><span style="background:#d6e2d9"></span><span style="background:#a9c7b6"></span><span style="background:#6f9f88"></span><span style="background:#3f7d64"></span> all</div>
+</aside>
+<div id="map"></div>
+<aside id="right">
+<div id="result"><h2>This place</h2><p class="small">Click on the map to see what is within 15 minutes.</p></div>
+<h2>Try our model</h2>
+<p class="small">Our classifier was trained on places we labelled by hand. Type the name of a place in Aachen and it guesses the category, running in your browser.</p>
+<input id="pname" placeholder="e.g. Hausarztpraxis Dr. Weber">
+<input id="ptag" placeholder="OpenStreetMap tag (optional), e.g. amenity=doctors">
+<button class="go" id="classify">Classify</button>
+<div id="pred" class="small" style="margin-top:10px"></div>
+</aside>
+</main>
+<footer>Data © OpenStreetMap contributors · Basemap OpenFreeMap · Student project, Intelligence From the Field, RWTH Aachen · Bus stops only for central Aachen so far</footer>
+
+<script src="lib/leaflet.js"></script>
+<script src="lib/maplibre-gl.js"></script>
+<script src="lib/leaflet-maplibre-gl.js"></script>
+<script src="lib/ort.min.js"></script>
+<script src="data/places.js"></script>
+<script src="data/rules.js"></script>
+<script src="data/busstops.js"></script>
+<script src="model/features.js"></script>
+<script>
+const NEED_NAMES={super:'Supermarket',pharm:'Pharmacy',uni:'University',sport:'Sport',culture:'Culture and leisure',bus:'Bus stop',school:'Nursery or school',park:'Park or playground',gp:'GP (family doctor)',gp_paed:'GP or paediatrician',paed:'Paediatrician'};
+const NEED_CATS={gp_paed:['gp','paed']};
+const catsFor=n=>NEED_CATS[n]||[n];
+// bus stops: only downloaded for the central area, so outside that box we say "no data"
+const BUS=window.BUSSTOPS||[];
+const BUSBOX=BUS.length?{s:Math.min(...BUS.map(b=>b[0])),n:Math.max(...BUS.map(b=>b[0])),w:Math.min(...BUS.map(b=>b[1])),e:Math.max(...BUS.map(b=>b[1]))}:null;
+const busKnown=(la,lo)=>BUSBOX&&la>=BUSBOX.s&&la<=BUSBOX.n&&lo>=BUSBOX.w&&lo<=BUSBOX.e;
+const noData=(need,la,lo)=>need==='bus'&&!busKnown(la,lo);
+
+const CENTER=[50.7753,6.0839], RADIUS_M=5500, EDGE=175;
+const lat0=CENTER[0]*Math.PI/180, MX=111320*Math.cos(lat0), MY=110540;
+const toXY=(la,lo)=>[(lo-CENTER[1])*MX,(la-CENTER[0])*MY];
+const toLL=(x,y)=>[CENTER[0]+y/MY,CENTER[1]+x/MX];
+const P=window.PLACES.map(([la,lo,name,cat,hand])=>{const [x,y]=toXY(la,lo);return{la,lo,name,cat,hand,x,y}})
+  .concat(BUS.map(([la,lo,name])=>{const [x,y]=toXY(la,lo);return{la,lo,name,cat:'bus',hand:0,x,y}}));
+const minutes=(d,speed)=>d*RULES.detour/(speed*1000/60);
+
+// ---------- map ----------
+const map=L.map('map',{preferCanvas:true}).setView(CENTER,13);
+try{ L.maplibreGL({style:'https://tiles.openfreemap.org/styles/positron',attribution:'© OpenStreetMap contributors · OpenFreeMap'}).addTo(map); }
+catch(e){ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors'}).addTo(map); }
+
+// ---------- hexagons ----------
+const hexes=[]; const W=Math.sqrt(3)*EDGE, H=1.5*EDGE;
+for(let r=-Math.ceil(RADIUS_M/H);r<=Math.ceil(RADIUS_M/H);r++)for(let q=-Math.ceil(RADIUS_M/W)-1;q<=Math.ceil(RADIUS_M/W)+1;q++){
+  const x=q*W+(Math.abs(r)%2)*W/2, y=r*H; if(Math.hypot(x,y)>RADIUS_M)continue;
+  const [hla,hlo]=toLL(x,y);
+  const pts=[];for(let k=0;k<6;k++){const a=Math.PI/180*(60*k-30);pts.push(toLL(x+EDGE*Math.cos(a),y+EDGE*Math.sin(a)));}
+  hexes.push({x,y,pts,la:hla,lo:hlo});
+}
+// nearest distance per category for each hexagon centre
+const ALLCATS=[...new Set(P.map(p=>p.cat))];
+for(const h of hexes){h.d={};for(const c of ALLCATS)h.d[c]=Infinity;}
+for(const p of P)for(const h of hexes){const d=Math.hypot(p.x-h.x,p.y-h.y);if(d<h.d[p.cat])h.d[p.cat]=d;}
+
+const COLS=['#f4f1ea','#d6e2d9','#a9c7b6','#6f9f88','#3f7d64'];
+const layer=L.layerGroup().addTo(map); let polys=[];
+function share(dists,prof,la,lo){
+  const needs=prof.needs.filter(n=>!noData(n,la,lo)); let ok=0;
+  for(const n of needs){const d=Math.min(...catsFor(n).map(c=>dists[c]??Infinity)); if(minutes(d,prof.speed)<=RULES.minutes)ok++;}
+  return [ok,needs.length];
+}
+function drawHexes(){
+  layer.clearLayers(); polys=[];
+  const prof=RULES.profiles[current];
+  for(const h of hexes){const [ok,n]=share(h.d,prof,h.la,h.lo);const i=Math.min(4,Math.floor(ok/n*4.999));
+    polys.push(L.polygon(h.pts,{stroke:true,color:'#fff',weight:.4,fillColor:COLS[i],fillOpacity:.55}).addTo(layer));}
+}
+
+// ---------- profiles ----------
+let current='student', pin=null, circle=null;
+function renderProfiles(){
+  const el=document.getElementById('profiles'); el.innerHTML='';
+  for(const [k,p] of Object.entries(RULES.profiles)){
+    const b=document.createElement('button');b.className='prof'+(k===current?' on':'');b.textContent=p.name;
+    b.onclick=()=>{current=k;renderProfiles();drawHexes();if(pin)showPoint(pin.getLatLng());};el.appendChild(b);}
+  const p=RULES.profiles[current];
+  const r=Math.round(RULES.minutes/60*p.speed*1000/RULES.detour/10)*10;
+  document.getElementById('speed').textContent=`Walking speed ${p.speed} km/h, so 15 minutes is about ${r} m in a straight line.`;
+  document.getElementById('needlist').innerHTML=p.needs.map(n=>`<li>${NEED_NAMES[n]}${n==='bus'?' <span class="na">(central Aachen only)</span>':''}</li>`).join('');
+}
+
+// ---------- click on the map ----------
+function showPoint(ll){
+  const prof=RULES.profiles[current]; const [x,y]=toXY(ll.lat,ll.lng);
+  if(pin)map.removeLayer(pin); if(circle)map.removeLayer(circle);
+  pin=L.marker(ll).addTo(map);
+  circle=L.circle(ll,{radius:RULES.minutes/60*prof.speed*1000/RULES.detour,color:'#1d1d1d',weight:1,dashArray:'4 4',fill:false}).addTo(map);
+  let rows='',ok=0,n=0,missing=[];
+  for(const need of prof.needs){
+    if(noData(need,ll.lat,ll.lng)){rows+=`<tr><td>${NEED_NAMES[need]}</td><td class="r na">no data here</td></tr>`;continue;}
+    n++; let best=null,bd=Infinity;
+    for(const p of P) if(catsFor(need).includes(p.cat)){const d=Math.hypot(p.x-x,p.y-y);if(d<bd){bd=d;best=p;}}
+    const m=minutes(bd,prof.speed); const good=m<=RULES.minutes; if(good)ok++; else missing.push(NEED_NAMES[need].toLowerCase());
+    rows+=`<tr><td>${NEED_NAMES[need]}<br><span class="small">${best?best.name:''}</span></td><td class="r ${good?'ok':'miss'}">${isFinite(m)?Math.round(m)+' min':'–'}</td></tr>`;
+  }
+  const others=Object.entries(RULES.profiles).map(([k,p])=>{
+    const d={};for(const c of ALLCATS){d[c]=Infinity;}for(const q of P){const dd=Math.hypot(q.x-x,q.y-y);if(dd<d[q.cat])d[q.cat]=dd;}
+    const [a,b]=share(d,p,ll.lat,ll.lng);return `<tr><td>${p.name}</td><td class="r" style="width:45%"><div class="bar"><i style="width:${a/b*100}%"></i></div></td><td class="r">${a}/${b}</td></tr>`;}).join('');
+  document.getElementById('result').innerHTML=`<h2>This place</h2>
+   <p class="score">${ok}/${n}</p><p class="small">needs within a 15-minute walk for: ${prof.name.toLowerCase()}</p>
+   <table>${rows}</table>
+   <p class="small" style="margin-top:10px">${missing.length?'<b>Missing:</b> '+missing.join(', ')+'.':'Everything this profile needs is within 15 minutes.'}</p>
+   <h2>Same place, other people</h2><table>${others}</table>`;
+}
+map.on('click',e=>showPoint(e.latlng));
+
+// ---------- our model in the browser ----------
+let session=null, meta=null;
+async function loadModel(){
+  ort.env.wasm.numThreads=1;
+  meta=await (await fetch('model/model.json')).json();
+  session=await ort.InferenceSession.create('model/classifier.onnx');
+}
+document.getElementById('classify').onclick=async()=>{
+  const out=document.getElementById('pred'); const name=document.getElementById('pname').value.trim();
+  if(!name){out.textContent='Type a name first.';return;}
+  try{
+    if(!session){out.textContent='Loading model…';await loadModel();}
+    const x=placeFeatures(name,document.getElementById('ptag').value.trim(),'',meta.dim);
+    const r=await session.run({x:new ort.Tensor('float32',x,[1,meta.dim])});
+    const pr=Array.from(r.probabilities.data).map((v,i)=>[meta.classes[i],v]).sort((a,b)=>b[1]-a[1]).slice(0,3);
+    out.innerHTML='<table>'+pr.map(([c,v],i)=>`<tr><td>${i?c:'<b>'+c+'</b>'}</td><td class="r">${Math.round(v*100)} %</td></tr>`).join('')+'</table><p class="small">Categories are in Spanish, as we labelled them.</p>';
+  }catch(e){console.error('model',e);out.textContent='The model could not load here. Open the page from GitHub Pages or a local server (see README).';}
+};
+
+renderProfiles(); drawHexes();
+</script>
+</body>
+</html>
