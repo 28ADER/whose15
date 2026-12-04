@@ -77,6 +77,7 @@ h2{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--soft
 .mini .go{padding:9px 12px;font-size:13px}
 .needs{display:flex;flex-wrap:wrap;gap:6px}
 .need{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:6px 10px;border-radius:999px;background:#fff;border:1px solid var(--line)}
+.need.pref{background:linear-gradient(90deg,rgba(91,61,245,.12),rgba(255,61,139,.12));border-color:transparent}.need.pref.no{background:#fff0ee;color:#b0301f}
 .dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
 .legend{height:10px;border-radius:999px;background:linear-gradient(90deg,#efeefe,#c7c2ff,#9384ff,#6a4cf0,#3b1fb3);margin:6px 0 4px}
 .legend+div{display:flex;justify-content:space-between;font-size:11px;color:var(--soft)}
@@ -125,13 +126,13 @@ body.app .foot{opacity:1}
     <h1>Whose <em>15 minutes?</em></h1>
     <p class="sub">Tell us who you are. We show what you can reach on foot in 15 minutes, and what is missing.</p>
     <form class="search" id="introForm">
-      <input id="introText" autocomplete="off" placeholder="Describe yourself… e.g. I'm 72 and I don't drive">
+      <input id="introText" autocomplete="off" placeholder="Describe yourself… e.g. I'm 72, I love swimming and I hate pizza">
       <button class="go" type="submit">Show my city →</button>
     </form>
     <div>
       <div class="chips">
         <button class="chip" type="button">I'm 72 and I don't drive</button>
-        <button class="chip" type="button">Student at RWTH, I go to the gym</button>
+        <button class="chip" type="button">Student, I play tennis and I don't like Italian food</button>
         <button class="chip" type="button">We have two kids and a baby</button>
       </div>
       <p class="hint" id="introHint">Or <a id="skip">just explore the map</a></p>
@@ -159,15 +160,12 @@ body.app .foot{opacity:1}
   <div class="needs" id="needlist"></div>
   <p class="small" id="speed" style="margin-top:10px"></p>
 
-  <h2>Try a place</h2>
-  <div id="examples"></div>
-
   <h2>Map colour</h2>
   <div class="legend"></div><div><span>nothing nearby</span><span>everything</span></div>
 </aside>
 
 <aside id="right" class="card">
-  <div id="result"><div class="empty"><div class="pulse"></div><b>Click on the map</b><span class="small">or try a place on the left, to see what is within 15 minutes.</span></div></div>
+  <div id="result"><div class="empty"><div class="pulse"></div><b>Click on the map</b><span class="small">to see what is within 15 minutes of that point.</span></div></div>
   <div class="ai model">
     <b style="font-size:13px">Try our model</b><span class="tag">AI</span>
     <p class="small" style="margin:6px 0 10px">Our classifier, trained on places we labelled by hand, guesses what a place is from its name.</p>
@@ -188,12 +186,11 @@ body.app .foot{opacity:1}
 <script src="data/busstops.js"></script>
 <script src="model/features.js"></script>
 <script>
-const NEED_NAMES={super:'Supermarket',pharm:'Pharmacy',uni:'University',sport:'Sport',culture:'Culture',bus:'Bus stop',school:'Nursery or school',park:'Park or playground',gp:'GP (family doctor)',gp_paed:'GP or paediatrician',paed:'Paediatrician'};
-const SHORT={super:'S',pharm:'+',uni:'U',sport:'Sp',culture:'C',bus:'B',school:'K',park:'P',gp:'Dr',gp_paed:'Dr',paed:'Dr'};
+const NEED_NAMES={food:'Eating out',super:'Supermarket',pharm:'Pharmacy',uni:'University',sport:'Sport',culture:'Culture',bus:'Bus stop',school:'Nursery or school',park:'Park or playground',gp:'GP (family doctor)',gp_paed:'GP or paediatrician',paed:'Paediatrician'};
+const SHORT={food:'F',super:'S',pharm:'+',uni:'U',sport:'Sp',culture:'C',bus:'B',school:'K',park:'P',gp:'Dr',gp_paed:'Dr',paed:'Dr'};
 const NEED_CATS={gp_paed:['gp','paed']};
 const catsFor=n=>NEED_CATS[n]||[n];
-const COLOR={super:'#ff5a36',pharm:'#00b884',uni:'#00b4d8',sport:'#2f6bff',culture:'#9b5cff',bus:'#16131f',school:'#ffb800',park:'#5fc93a',gp:'#ff3d8b',gp_paed:'#ff3d8b',paed:'#ff3d8b'};
-const EXAMPLES=[['City centre',50.7762,6.0838],['Haaren',50.7945,6.1255],['Richterich',50.8105,6.0610]];
+const COLOR={food:'#ff9500',super:'#ff5a36',pharm:'#00b884',uni:'#00b4d8',sport:'#2f6bff',culture:'#9b5cff',bus:'#16131f',school:'#f2c200',park:'#5fc93a',gp:'#ff3d8b',gp_paed:'#ff3d8b',paed:'#ff3d8b'};
 const BUS=window.BUSSTOPS||[];
 const BUSBOX=BUS.length?{s:Math.min(...BUS.map(b=>b[0])),n:Math.max(...BUS.map(b=>b[0])),w:Math.min(...BUS.map(b=>b[1])),e:Math.max(...BUS.map(b=>b[1]))}:null;
 const busKnown=(la,lo)=>BUSBOX&&la>=BUSBOX.s&&la<=BUSBOX.n&&lo>=BUSBOX.w&&lo<=BUSBOX.e;
@@ -203,9 +200,21 @@ const CENTER=[50.7753,6.0839], RADIUS_M=5500, EDGE=175;
 const lat0=CENTER[0]*Math.PI/180, MX=111320*Math.cos(lat0), MY=110540;
 const toXY=(la,lo)=>[(lo-CENTER[1])*MX,(la-CENTER[0])*MY];
 const toLL=(x,y)=>[CENTER[0]+y/MY,CENTER[1]+x/MX];
-const P=window.PLACES.map(([la,lo,name,cat,hand])=>{const [x,y]=toXY(la,lo);return{la,lo,name,cat,hand,x,y}})
-  .concat(BUS.map(([la,lo,name])=>{const [x,y]=toXY(la,lo);return{la,lo,name,cat:'bus',hand:0,x,y}}));
+const P=window.PLACES.map(([la,lo,name,cat,hand,kind])=>{const [x,y]=toXY(la,lo);return{la,lo,name,cat,hand,x,y,kind:kind?kind.split(','):[]}})
+  .concat(BUS.map(([la,lo,name])=>{const [x,y]=toXY(la,lo);return{la,lo,name,cat:'bus',hand:0,x,y,kind:[]}}));
 const minutes=(d,speed)=>d*RULES.detour/(speed*1000/60);
+// ---------- personal preferences (from the AI): e.g. likes tennis, doesn't like Italian food ----------
+const SPORT_KINDS=['tennis','swimming','football','fitness','yoga','climbing','dance','martial arts','running','basketball','volleyball','horse riding','skate','cycling'];
+const FOOD_KINDS=['italian','turkish','asian','greek','indian','german','burger','mexican','arab','cafe','ice cream','vegan'];
+const KIND_OF={sport:SPORT_KINDS,food:FOOD_KINDS};
+function placeOK(p,need,prof){
+  const pr=prof.prefs; if(!pr||!KIND_OF[p.cat]) return true;
+  if(p.kind.some(k=>(pr.dislike||[]).includes(k))) return false;
+  const likes=(pr.like||[]).filter(k=>KIND_OF[p.cat].includes(k));
+  return !likes.length||p.kind.some(k=>likes.includes(k));
+}
+const hasPrefs=(prof,need)=>prof.prefs&&KIND_OF[need]&&((prof.prefs.like||[]).some(k=>KIND_OF[need].includes(k))||(prof.prefs.dislike||[]).some(k=>KIND_OF[need].includes(k)));
+function nearestDist(x,y,need,prof){let bd=Infinity;for(const p of P)if(p.cat===need&&placeOK(p,need,prof)){const d=Math.hypot(p.x-x,p.y-y);if(d<bd)bd=d;}return bd;}
 
 // ---------- map ----------
 const map=L.map('map',{preferCanvas:true,zoomControl:false}).setView(CENTER,13);
@@ -227,9 +236,9 @@ for(const p of P)for(const h of hexes){const d=Math.hypot(p.x-h.x,p.y-h.y);if(d<
 
 const COLS=['#efeefe','#c7c2ff','#9384ff','#6a4cf0','#3b1fb3'];
 const layer=L.layerGroup().addTo(map);
-function share(dists,prof,la,lo){
+function share(dists,prof,la,lo,x,y){
   const needs=prof.needs.filter(n=>!noData(n,la,lo)); let ok=0;
-  for(const n of needs){const d=Math.min(...catsFor(n).map(c=>dists[c]??Infinity)); if(minutes(d,prof.speed)<=RULES.minutes)ok++;}
+  for(const n of needs){const d=hasPrefs(prof,n)?nearestDist(x,y,n,prof):Math.min(...catsFor(n).map(c=>dists[c]??Infinity)); if(minutes(d,prof.speed)<=RULES.minutes)ok++;}
   return [ok,needs.length];
 }
 function drawHexes(){
@@ -237,7 +246,7 @@ function drawHexes(){
   setTimeout(()=>{
     layer.clearLayers();
     const prof=RULES.profiles[current];
-    for(const h of hexes){const [ok,n]=share(h.d,prof,h.la,h.lo);const i=Math.min(4,Math.floor(ok/n*4.999));
+    for(const h of hexes){const [ok,n]=share(h.d,prof,h.la,h.lo,h.x,h.y);const i=Math.min(4,Math.floor(ok/n*4.999));
       L.polygon(h.pts,{stroke:true,color:'#fff',weight:.6,fillColor:COLS[i],fillOpacity:.42}).addTo(layer);}
     requestAnimationFrame(()=>el.classList.remove('fading'));
   },250);
@@ -254,7 +263,9 @@ function renderProfiles(){
   const p=RULES.profiles[current];
   const r=Math.round(RULES.minutes/60*p.speed*1000/RULES.detour/10)*10;
   document.getElementById('speed').textContent=`Walking at ${p.speed} km/h, 15 minutes is about ${r} m in a straight line.`;
-  document.getElementById('needlist').innerHTML=p.needs.map(n=>`<span class="need"><span class="dot" style="background:${COLOR[n]}"></span>${NEED_NAMES[n]}</span>`).join('');
+  document.getElementById('needlist').innerHTML=p.needs.map(n=>`<span class="need"><span class="dot" style="background:${COLOR[n]}"></span>${NEED_NAMES[n]}</span>`).join('')
+    +(p.prefs&&(p.prefs.like||[]).length?`<span class="need pref">♥ ${p.prefs.like.join(', ')}</span>`:'')
+    +(p.prefs&&(p.prefs.dislike||[]).length?`<span class="need pref no">✕ ${p.prefs.dislike.join(', ')}</span>`:'');
 }
 
 // ---------- click on the map ----------
@@ -270,17 +281,17 @@ function showPoint(ll){
     const delay=`style="animation-delay:${(k++)*60}ms"`;
     if(noData(need,ll.lat,ll.lng)){rows+=`<div class="row" ${delay}><div class="ic" style="background:${COLOR[need]}">${SHORT[need]}</div><div class="t"><b>${NEED_NAMES[need]}</b><small>no data for this area</small></div><div class="m na">–</div></div>`;continue;}
     n++; let best=null,bd=Infinity;
-    for(const p of P) if(catsFor(need).includes(p.cat)){const d=Math.hypot(p.x-x,p.y-y);if(d<bd){bd=d;best=p;}
+    for(const p of P) if(catsFor(need).includes(p.cat)&&placeOK(p,need,prof)){const d=Math.hypot(p.x-x,p.y-y);if(d<bd){bd=d;best=p;}
       if(d<=reach) L.circleMarker([p.la,p.lo],{renderer:poiRenderer,pane:'pois',radius:4.5,color:'#fff',weight:1.2,fillColor:COLOR[need],fillOpacity:.95}).bindTooltip(p.name,{className:'poi'}).addTo(poiLayer);}
     const m=minutes(bd,prof.speed); const good=m<=RULES.minutes;
     facts.push({need:NEED_NAMES[need],nearest:best?best.name:null,minutes:isFinite(m)?Math.round(m):null,within15:good});
     if(best) L.circleMarker([best.la,best.lo],{renderer:poiRenderer,pane:'pois',radius:9,color:'#fff',weight:3,fillColor:COLOR[need],fillOpacity:1}).bindTooltip(`${best.name} · ${Math.round(m)} min`,{permanent:true,direction:'right',offset:[10,0],className:'poi'}).addTo(poiLayer);
     if(good)ok++; else missing.push(NEED_NAMES[need].toLowerCase());
-    rows+=`<div class="row" ${delay}><div class="ic" style="background:${COLOR[need]}">${SHORT[need]}</div><div class="t"><b>${NEED_NAMES[need]}</b><small>${best?best.name:''}</small></div><div class="m ${good?'ok':'miss'}">${isFinite(m)?Math.round(m)+' min':'–'}</div></div>`;
+    rows+=`<div class="row" ${delay}><div class="ic" style="background:${COLOR[need]}">${SHORT[need]}</div><div class="t"><b>${NEED_NAMES[need]}</b><small>${best?best.name+(best.kind.length&&KIND_OF[best.cat]?' · '+best.kind.filter(k=>KIND_OF[best.cat].includes(k)).slice(0,2).join(', '):''):(hasPrefs(prof,need)?'nothing that matches your taste':'')}</small></div><div class="m ${good?'ok':'miss'}">${isFinite(m)?Math.round(m)+' min':'–'}</div></div>`;
   }
   const others=Object.entries(RULES.profiles).map(([k,p])=>{
     const d={};for(const c of ALLCATS){d[c]=Infinity;}for(const q of P){const dd=Math.hypot(q.x-x,q.y-y);if(dd<d[q.cat])d[q.cat]=dd;}
-    const [a,b]=share(d,p,ll.lat,ll.lng);return `<div class="cmp"><span>${p.name}</span><div class="bar"><i style="width:0" data-w="${a/b*100}"></i></div><b>${a}/${b}</b></div>`;}).join('');
+    const [a,b]=share(d,p,ll.lat,ll.lng,x,y);return `<div class="cmp"><span>${p.name}</span><div class="bar"><i style="width:0" data-w="${a/b*100}"></i></div><b>${a}/${b}</b></div>`;}).join('');
   const col=ok===n?'#14a06b':ok/n>=.5?'#5b3df5':'#e0403a';
   document.getElementById('result').innerHTML=`<h2 style="margin-top:0">This place</h2>
    <div class="score"><b style="color:${col}">${ok}/${n}</b><span>needs within a 15-minute walk<br>for ${prof.name.toLowerCase()}</span></div>
@@ -294,9 +305,7 @@ function showPoint(ll){
 }
 map.on('zoomend',()=>document.getElementById('map').classList.toggle('near',map.getZoom()>=15));
 map.on('click',e=>{if(document.body.classList.contains('app'))showPoint(e.latlng);});
-document.getElementById('examples').innerHTML=EXAMPLES.map(([n],i)=>`<button class="ex" data-i="${i}">${n}</button>`).join('');
 const goTo=(la,lo)=>{map.flyTo([la,lo],15,{duration:1.2});setTimeout(()=>showPoint(L.latLng(la,lo)),900);};
-document.querySelectorAll('.ex').forEach(b=>b.onclick=()=>{const [,la,lo]=EXAMPLES[b.dataset.i];goTo(la,lo);});
 
 // ---------- our classifier in the browser ----------
 let session=null, meta=null;
@@ -333,11 +342,11 @@ document.getElementById('introForm').onsubmit=async(e)=>{
   if(!window.AI){hint.textContent='The AI is still loading, one moment…';return;}
   hint.textContent='Reading who you are…';
   const ok=await window.AI.makeProfile(text,(t)=>hint.textContent=t);
-  if(ok){enterApp();goTo(50.7762,6.0838);}
+  if(ok){document.getElementById('desc').value=text;enterApp();goTo(50.7762,6.0838);}
 };
 
 // used by ai.js
-window.App={RULES,NEED_NAMES,addProfile(p){RULES.profiles.custom=p;current='custom';renderProfiles();drawHexes();if(pin)showPoint(pin.getLatLng());}};
+window.App={RULES,NEED_NAMES,SPORT_KINDS,FOOD_KINDS,addProfile(p){RULES.profiles.custom=p;current='custom';renderProfiles();drawHexes();if(pin)showPoint(pin.getLatLng());}};
 renderProfiles(); drawHexes();
 </script>
 <script type="module" src="ai.js"></script>
