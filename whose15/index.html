@@ -78,7 +78,7 @@ h2{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--soft
 .need{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:6px 10px;border-radius:999px;background:#fff;border:1px solid var(--line)}
 .need.pref{background:linear-gradient(90deg,rgba(91,61,245,.12),rgba(255,61,139,.12));border-color:transparent}.need.pref.no{background:#fff0ee;color:#b0301f}
 .dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
-.legend{height:10px;border-radius:999px;background:linear-gradient(90deg,#f7f6ff,#e9e5ff,#d7cfff,#c2b6ff,#ab9bfb);margin:6px 0 4px}
+.legend{height:10px;border-radius:999px;background:linear-gradient(90deg,rgba(215,207,255,.35),#c2b6ff,#ab9bfb,#9b5cff,#ff3d8b);margin:6px 0 4px}
 .legend+div{display:flex;justify-content:space-between;font-size:11px;color:var(--soft)}
 .ex{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;font-size:12.5px;font-weight:600;cursor:pointer;margin:0 4px 6px 0;transition:all .2s var(--ease)}
 .ex:hover{border-color:var(--violet);color:var(--violet)}
@@ -164,7 +164,8 @@ body.app .foot{opacity:1}
   <p class="small" id="speed" style="margin-top:10px"></p>
 
   <h2>Map colour</h2>
-  <div class="legend"></div><div><span>nothing nearby</span><span>everything</span></div>
+  <div class="legend"></div><div><span>little nearby</span><span>everything</span></div>
+  <p class="small" style="margin-top:8px">The stronger the colour cloud, the more of your needs are within 15 minutes.</p>
 </aside>
 
 <aside id="right" class="card">
@@ -232,9 +233,15 @@ try{ const gl=L.maplibreGL({style:'https://tiles.openfreemap.org/styles/positron
   glMap=gl.getMaplibreMap();
   glMap.on('load',()=>{
     const firstLabel=(glMap.getStyle().layers.find(l=>l.type==='symbol')||{}).id;
-    glMap.addSource('hex',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
-    glMap.addLayer({id:'hex-fill',type:'fill',source:'hex',paint:{'fill-color':['get','col'],'fill-opacity':HEX_OPACITY,'fill-opacity-transition':{duration:350}}},firstLabel);
-    glMap.addLayer({id:'hex-line',type:'line',source:'hex',paint:{'line-color':'#ffffff','line-width':0.6,'line-opacity':0.7}},firstLabel);
+    // coverage as soft "clouds": a heatmap of the grid points, weighted by how many needs are close
+    glMap.addSource('cover',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+    glMap.addLayer({id:'cover-heat',type:'heatmap',source:'cover',paint:{
+      'heatmap-weight':['get','w'],
+      'heatmap-intensity':['interpolate',['linear'],['zoom'],11,1.4,16,0.9],
+      // the radius grows with the zoom, so a cloud always covers about the same metres
+      'heatmap-radius':['interpolate',['exponential',2],['zoom'],10,7,18,1800],
+      'heatmap-color':['interpolate',['linear'],['heatmap-density'],0,'rgba(255,255,255,0)',0.15,'rgba(215,207,255,0.35)',0.4,'rgba(171,155,251,0.55)',0.7,'rgba(155,92,255,0.6)',1,'rgba(255,61,139,0.6)'],
+      'heatmap-opacity':CLOUD_OPACITY,'heatmap-opacity-transition':{duration:400}}},firstLabel);
     glReady=true; layer.clearLayers(); drawHexes();
   });
 }catch(e){ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors'}).addTo(map); }
@@ -252,7 +259,7 @@ for(const h of hexes){h.d={};for(const c of ALLCATS)h.d[c]=Infinity;}
 for(const p of P)for(const h of hexes){const d=Math.hypot(p.x-h.x,p.y-h.y);if(d<h.d[p.cat])h.d[p.cat]=d;}
 
 const COLS=['#f7f6ff','#e9e5ff','#d7cfff','#c2b6ff','#ab9bfb'];
-const HEX_OPACITY=0.38;
+const HEX_OPACITY=0.38, CLOUD_OPACITY=0.85;
 const layer=L.layerGroup().addTo(map);
 function share(dists,prof,la,lo,x,y){
   const needs=needsOf(prof).filter(n=>!noData(n,la,lo)); let ok=0;
@@ -267,13 +274,13 @@ function hexColors(){
 function drawHexes(){
   if(glReady){
     // fade out, swap colours, fade in
-    glMap.setPaintProperty('hex-fill','fill-opacity',0);
+    glMap.setPaintProperty('cover-heat','heatmap-opacity',0);
     setTimeout(()=>{
-      const cols=hexColors();
-      glMap.getSource('hex').setData({type:'FeatureCollection',features:hexes.map((h,i)=>({type:'Feature',properties:{col:cols[i]},
-        geometry:{type:'Polygon',coordinates:[[...h.pts.map(([la,lo])=>[lo,la]),[h.pts[0][1],h.pts[0][0]]]]}}))});
-      glMap.setPaintProperty('hex-fill','fill-opacity',HEX_OPACITY);
-    },300);
+      const prof=RULES.profiles[current];
+      glMap.getSource('cover').setData({type:'FeatureCollection',features:hexes.map(h=>{const [ok,n]=share(h.d,prof,h.la,h.lo,h.x,h.y);
+        return {type:'Feature',properties:{w:n?Math.pow(ok/n,1.6):0},geometry:{type:'Point',coordinates:[h.lo,h.la]}};})});
+      glMap.setPaintProperty('cover-heat','heatmap-opacity',CLOUD_OPACITY);
+    },350);
     return;
   }
   const el=document.getElementById('map'); el.classList.add('fading');
