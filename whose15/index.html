@@ -20,7 +20,7 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:Archivo,Arial,sans-se
 button,input,select,textarea{font-family:inherit;font-stretch:inherit}
 #map{position:fixed;inset:0;z-index:0}
 #map .leaflet-overlay-pane canvas{transition:opacity .6s var(--ease)}
-#map.near .leaflet-overlay-pane canvas{opacity:.55}
+#map.near .leaflet-overlay-pane canvas{opacity:.6}
 #map.fading .leaflet-overlay-pane canvas{opacity:0}
 .leaflet-control-attribution{font-size:10px;background:rgba(255,255,255,.7)!important}
 .leaflet-control-zoom{border:0!important;box-shadow:0 6px 20px rgba(22,19,31,.12)!important;border-radius:12px!important;overflow:hidden}
@@ -247,7 +247,7 @@ function drawHexes(){
     layer.clearLayers();
     const prof=RULES.profiles[current];
     for(const h of hexes){const [ok,n]=share(h.d,prof,h.la,h.lo,h.x,h.y);const i=Math.min(4,Math.floor(ok/n*4.999));
-      L.polygon(h.pts,{stroke:true,color:'#fff',weight:.6,fillColor:COLS[i],fillOpacity:.42}).addTo(layer);}
+      L.polygon(h.pts,{stroke:true,color:'#fff',weight:.4,fillColor:COLS[i],fillOpacity:.3}).addTo(layer);}
     requestAnimationFrame(()=>el.classList.remove('fading'));
   },250);
 }

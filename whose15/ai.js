@@ -57,6 +57,45 @@ async function loadEmbedder() {
   return embedder;
 }
 
+
+// ---------------------------------------------------------------- likes and dislikes
+// words people use for each kind of sport or food (English, a bit of German and Spanish)
+const KIND_WORDS = {
+  tennis: ["tennis", "padel", "squash"], swimming: ["swim", "pool", "schwimm", "natación", "nadar"],
+  football: ["football", "soccer", "fußball", "fútbol"], fitness: ["gym", "fitness", "workout", "weights", "crossfit", "gimnasio"],
+  yoga: ["yoga", "pilates"], climbing: ["climb", "boulder", "kletter", "escalada"], dance: ["danc", "tanz", "baile"],
+  "martial arts": ["boxing", "karate", "judo", "martial", "kickbox", "taekwondo"], running: ["running", "jogging", "athletics", "correr"],
+  basketball: ["basketball", "baloncesto"], volleyball: ["volleyball", "voleibol"], "horse riding": ["horse", "riding", "reiten"],
+  skate: ["skate"], cycling: ["cycling", "biking", "bike", "radfahren"],
+  italian: ["italian", "pizza", "pasta", "italiano"], turkish: ["turkish", "kebab", "doner", "döner"],
+  asian: ["asian", "chinese", "sushi", "japanese", "thai", "vietnamese", "korean", "ramen"], greek: ["greek", "gyros"],
+  indian: ["indian", "curry"], german: ["german food", "schnitzel"], burger: ["burger"], mexican: ["mexican", "taco", "burrito"],
+  arab: ["arab", "lebanese", "falafel"], cafe: ["coffee", "café", "cafe", "cake"], "ice cream": ["ice cream", "gelato"],
+  vegan: ["vegan", "vegetarian", "veggie"]
+};
+const NEG = /\b(don'?t|do not|doesn'?t|not|no|never|hate|dislike|avoid|can'?t stand|allergic|nicht|kein|odio|no me gusta)\b/i;
+function extractPrefs(text) {
+  const like = new Set(), dislike = new Set();
+  // read idea by idea: sentences, "but", and commas. A piece without its own subject
+  // ("..., pasta or kebab") keeps the yes/no of the piece before it.
+  for (const sentence of text.toLowerCase().split(/[.;!?]|\bbut\b|\bpero\b|\baber\b/)) {
+    let carryNeg = false;
+    for (const piece of sentence.split(/,/)) {
+      const ownSubject = /\b(i|i'm|im|we|my|me|ich|yo|mi)\b/.test(piece);
+      const negAt = piece.search(NEG);
+      for (const [kind, words] of Object.entries(KIND_WORDS)) {
+        const pos = Math.min(...words.map((w) => { const i = piece.indexOf(w); return i < 0 ? Infinity : i; }));
+        if (!isFinite(pos)) continue;
+        const neg = negAt >= 0 && negAt < pos ? true : (negAt < 0 && !ownSubject ? carryNeg : false);
+        if (neg && kind !== "vegan") dislike.add(kind); else like.add(kind);
+      }
+      carryNeg = negAt >= 0 ? true : (ownSubject ? false : carryNeg);
+    }
+  }
+  return { like: [...like], dislike: [...dislike] };
+}
+const mentionsFood = (t) => /restaurant|eat out|eating out|food|dinner|lunch|coffee|café|cafe|comer|essen/i.test(t);
+
 async function profileFast(text, say = status) {
   const e = await getEmbedder(say);
   say("Reading your description…");
@@ -75,7 +114,9 @@ async function profileFast(text, say = status) {
   const age = (text.match(/\b([1-9]\d)\b/) || [])[1];
   if (age && +age >= 70) speed = Math.min(speed, 3);
   const top = needs.slice(1, 4).map((k) => NEED_LABEL[k]).join(", ");
-  return { label: speed <= 3 ? "slow walker" : "custom", speed_kmh: speed, needs, reason: `Closest needs to your words: ${top}.` };
+  const prefs = extractPrefs(text);
+  if (mentionsFood(text)) needs.push("food");
+  return { label: speed <= 3 ? "slow walker" : "custom", speed_kmh: speed, needs, prefs, reason: `Closest needs to your words: ${top}.` };
 }
 
 // ---------------------------------------------------------------- optional: generative LLM
@@ -119,7 +160,10 @@ async function chat(messages, json) {
 const PROFILE_PROMPT = `You turn a short description of a person into a walking profile for a 15-minute-city map.
 Answer ONLY with JSON like {"label":"max 4 words","speed_kmh":4,"needs":["super","gp"],"reason":"one sentence"}.
 speed_kmh: adult 4.5, student 5, older person or with a pram 3, walking difficulties 2.5.
-needs: 4 to 7 keys from: super, pharm, gp, paed, school, park, sport, culture, uni, bus. Always include super. Include bus if no car.`;
+needs: 4 to 7 keys from: super, pharm, gp, paed, school, park, sport, culture, uni, bus, food (food = eating out). Always include super. Include bus if no car.
+Also add "like" and "dislike": lists of kinds of sport or food the person mentions, only from:
+tennis, swimming, football, fitness, yoga, climbing, dance, martial arts, running, basketball, volleyball, horse riding, skate, cycling, italian, turkish, asian, greek, indian, german, burger, mexican, arab, cafe, ice cream, vegan.
+Example: "I play tennis and I hate pizza" -> "like":["tennis"], "dislike":["italian"].`;
 
 async function profileLLM(text, say = status) {
   say("Thinking…");
@@ -128,13 +172,25 @@ async function profileLLM(text, say = status) {
 }
 
 // ---------------------------------------------------------------- shared
-const VALID = new Set(["super", "pharm", "gp", "paed", "school", "park", "sport", "culture", "uni", "bus"]);
+const VALID = new Set(["super", "pharm", "gp", "paed", "school", "park", "sport", "culture", "uni", "bus", "food"]);
 function cleanProfile(p) {
   const needs = [...new Set((p.needs || []).filter((n) => VALID.has(n)))];
   if (!needs.includes("super")) needs.unshift("super");
   const merged = needs.includes("gp") && needs.includes("paed") ? needs.filter((n) => n !== "paed").map((n) => (n === "gp" ? "gp_paed" : n)) : needs;
   const speed = Math.min(6, Math.max(2.5, Number(p.speed_kmh) || 4.5));
-  return { name: "You: " + String(p.label || "custom").slice(0, 30), speed, needs: merged.slice(0, 7), reason: String(p.reason || "") };
+  // likes and dislikes: only kinds the map knows; a sport or food taste also adds that need
+  const S = window.App.SPORT_KINDS, F = window.App.FOOD_KINDS, known = (k) => S.includes(k) || F.includes(k);
+  const src = p.prefs || { like: p.like, dislike: p.dislike };
+  const prefs = { like: [...new Set((src.like || []).filter(known))], dislike: [...new Set((src.dislike || []).filter(known))] };
+  prefs.like = prefs.like.filter((k) => !prefs.dislike.includes(k));
+  let list = merged.slice(0, 7);
+  if (prefs.like.some((k) => S.includes(k)) && !list.includes("sport")) list.push("sport");
+  if ([...prefs.like, ...prefs.dislike].some((k) => F.includes(k)) && !list.includes("food")) list.push("food");
+  const parts = [];
+  if (prefs.like.length) parts.push("you like " + prefs.like.join(", "));
+  if (prefs.dislike.length) parts.push("you avoid " + prefs.dislike.join(", "));
+  const reason = String(p.reason || "") + (parts.length ? " I also noted that " + parts.join(" and ") + "." : "");
+  return { name: "You: " + String(p.label || "custom").slice(0, 30), speed, needs: list, prefs, reason };
 }
 
 // used by the intro search bar and by the small box in the left panel
