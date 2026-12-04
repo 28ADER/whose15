@@ -20,7 +20,6 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:Archivo,Arial,sans-se
 button,input,select,textarea{font-family:inherit;font-stretch:inherit}
 #map{position:fixed;inset:0;z-index:0}
 #map .leaflet-overlay-pane canvas{transition:opacity .6s var(--ease)}
-#map.near .leaflet-overlay-pane canvas{opacity:.6}
 #map.fading .leaflet-overlay-pane canvas{opacity:0}
 .leaflet-control-attribution{font-size:10px;background:rgba(255,255,255,.7)!important}
 .leaflet-control-zoom{border:0!important;box-shadow:0 6px 20px rgba(22,19,31,.12)!important;border-radius:12px!important;overflow:hidden}
@@ -79,7 +78,7 @@ h2{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--soft
 .need{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:6px 10px;border-radius:999px;background:#fff;border:1px solid var(--line)}
 .need.pref{background:linear-gradient(90deg,rgba(91,61,245,.12),rgba(255,61,139,.12));border-color:transparent}.need.pref.no{background:#fff0ee;color:#b0301f}
 .dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
-.legend{height:10px;border-radius:999px;background:linear-gradient(90deg,#efeefe,#c7c2ff,#9384ff,#6a4cf0,#3b1fb3);margin:6px 0 4px}
+.legend{height:10px;border-radius:999px;background:linear-gradient(90deg,#f4f2ff,#ddd7ff,#c0b5ff,#a08fff,#8169f7);margin:6px 0 4px}
 .legend+div{display:flex;justify-content:space-between;font-size:11px;color:var(--soft)}
 .ex{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;font-size:12.5px;font-weight:600;cursor:pointer;margin:0 4px 6px 0;transition:all .2s var(--ease)}
 .ex:hover{border-color:var(--violet);color:var(--violet)}
@@ -219,8 +218,18 @@ function nearestDist(x,y,need,prof){let bd=Infinity;for(const p of P)if(p.cat===
 // ---------- map ----------
 const map=L.map('map',{preferCanvas:true,zoomControl:false}).setView(CENTER,13);
 L.control.zoom({position:'bottomright'}).addTo(map);
-try{ L.maplibreGL({style:'https://tiles.openfreemap.org/styles/positron',attribution:'© OpenStreetMap contributors · OpenFreeMap'}).addTo(map); }
-catch(e){ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors'}).addTo(map); }
+// the hexagons are drawn by MapLibre on the graphics card (smooth zoom); Leaflet is only the fallback
+let glMap=null, glReady=false;
+try{ const gl=L.maplibreGL({style:'https://tiles.openfreemap.org/styles/positron',attribution:'© OpenStreetMap contributors · OpenFreeMap'}).addTo(map);
+  glMap=gl.getMaplibreMap();
+  glMap.on('load',()=>{
+    const firstLabel=(glMap.getStyle().layers.find(l=>l.type==='symbol')||{}).id;
+    glMap.addSource('hex',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+    glMap.addLayer({id:'hex-fill',type:'fill',source:'hex',paint:{'fill-color':['get','col'],'fill-opacity':HEX_OPACITY,'fill-opacity-transition':{duration:350}}},firstLabel);
+    glMap.addLayer({id:'hex-line',type:'line',source:'hex',paint:{'line-color':'#ffffff','line-width':0.6,'line-opacity':0.7}},firstLabel);
+    glReady=true; layer.clearLayers(); drawHexes();
+  });
+}catch(e){ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors'}).addTo(map); }
 
 // ---------- hexagons ----------
 const hexes=[]; const W=Math.sqrt(3)*EDGE, H=1.5*EDGE;
@@ -234,20 +243,34 @@ const ALLCATS=[...new Set(P.map(p=>p.cat))];
 for(const h of hexes){h.d={};for(const c of ALLCATS)h.d[c]=Infinity;}
 for(const p of P)for(const h of hexes){const d=Math.hypot(p.x-h.x,p.y-h.y);if(d<h.d[p.cat])h.d[p.cat]=d;}
 
-const COLS=['#efeefe','#c7c2ff','#9384ff','#6a4cf0','#3b1fb3'];
+const COLS=['#f4f2ff','#ddd7ff','#c0b5ff','#a08fff','#8169f7'];
+const HEX_OPACITY=0.45;
 const layer=L.layerGroup().addTo(map);
 function share(dists,prof,la,lo,x,y){
   const needs=prof.needs.filter(n=>!noData(n,la,lo)); let ok=0;
   for(const n of needs){const d=hasPrefs(prof,n)?nearestDist(x,y,n,prof):Math.min(...catsFor(n).map(c=>dists[c]??Infinity)); if(minutes(d,prof.speed)<=RULES.minutes)ok++;}
   return [ok,needs.length];
 }
+function hexColors(){
+  const prof=RULES.profiles[current];
+  return hexes.map(h=>{const [ok,n]=share(h.d,prof,h.la,h.lo,h.x,h.y);return COLS[Math.min(4,Math.floor(ok/n*4.999))];});
+}
 function drawHexes(){
+  if(glReady){
+    // fade out, swap colours, fade in
+    glMap.setPaintProperty('hex-fill','fill-opacity',0);
+    setTimeout(()=>{
+      const cols=hexColors();
+      glMap.getSource('hex').setData({type:'FeatureCollection',features:hexes.map((h,i)=>({type:'Feature',properties:{col:cols[i]},
+        geometry:{type:'Polygon',coordinates:[[...h.pts.map(([la,lo])=>[lo,la]),[h.pts[0][1],h.pts[0][0]]]]}}))});
+      glMap.setPaintProperty('hex-fill','fill-opacity',HEX_OPACITY);
+    },300);
+    return;
+  }
   const el=document.getElementById('map'); el.classList.add('fading');
   setTimeout(()=>{
-    layer.clearLayers();
-    const prof=RULES.profiles[current];
-    for(const h of hexes){const [ok,n]=share(h.d,prof,h.la,h.lo,h.x,h.y);const i=Math.min(4,Math.floor(ok/n*4.999));
-      L.polygon(h.pts,{stroke:true,color:'#fff',weight:.4,fillColor:COLS[i],fillOpacity:.3}).addTo(layer);}
+    layer.clearLayers(); const cols=hexColors();
+    hexes.forEach((h,i)=>L.polygon(h.pts,{stroke:true,color:'#fff',weight:.4,fillColor:cols[i],fillOpacity:HEX_OPACITY}).addTo(layer));
     requestAnimationFrame(()=>el.classList.remove('fading'));
   },250);
 }
@@ -303,7 +326,6 @@ function showPoint(ll){
   window.LAST={profile:prof.name,speed:prof.speed,score:`${ok}/${n}`,facts,missing};
   document.getElementById('explain').onclick=()=>window.AI&&window.AI.explain();
 }
-map.on('zoomend',()=>document.getElementById('map').classList.toggle('near',map.getZoom()>=15));
 map.on('click',e=>{if(document.body.classList.contains('app'))showPoint(e.latlng);});
 const goTo=(la,lo)=>{map.flyTo([la,lo],15,{duration:1.2});setTimeout(()=>showPoint(L.latLng(la,lo)),900);};
 
