@@ -28,7 +28,7 @@ Walking time = straight-line distance × 1.25 (streets are not straight) ÷ spee
 2. **Our own model.** A small classifier (character n-grams + logistic regression) trained on those labels. It reads the name of a place, and the OSM tag if there is one, and predicts one of our categories. It is exported to ONNX and runs in the browser with onnxruntime-web ("Try our model" box).
 3. **What the model can't do.** For doctors, the name often does not say whether it is a GP or a specialist ("Dr. med. N. Rohn"). There the model is not much better than guessing, so we checked those doctors by hand.
 
-4. **A language model.** You can describe yourself in your own words ("I'm 72 and I don't drive") and a small LLM (Qwen 2.5, 1.5B parameters) turns it into a profile: walking speed and needs. After clicking on the map it can also explain the result in plain words, using only the numbers the map computed. It runs inside the browser with WebLLM (downloaded once, about 1 GB, needs WebGPU) or on a local Ollama server (`OLLAMA_ORIGINS=* ollama serve`). Code in `ai.js`.
+4. **A language model for "Describe yourself".** You write who you are ("I'm 72 and I don't drive") and the page builds a profile (walking speed and needs). By default a small sentence-embedding model (all-MiniLM-L6-v2, about 25 MB, transformers.js) compares the meaning of your words with short example sentences for each need. As an option, a generative LLM (Qwen 2.5 in the browser with WebLLM, or Ollama on your own computer) can do the same and also explain the result of a point in plain words, using only the numbers the map computed. Code in `ai.js`.
 
 Walking distances are simple maths, no AI needed.
 
@@ -57,6 +57,15 @@ python -m http.server
 ```
 
 then open http://localhost:8000.
+
+## Use Ollama instead of the in-browser model
+
+1. Install Ollama (ollama.com) and run `ollama pull llama3.1:8b`.
+2. Close the Ollama app if it is running (tray / menu bar).
+3. Start it so that websites may talk to it:
+   - Windows (PowerShell): `$env:OLLAMA_ORIGINS="*"; ollama serve`
+   - Mac / Linux: `OLLAMA_ORIGINS="*" ollama serve`
+4. Keep that window open and choose "Ollama on this computer" on the page.
 
 ## Publish on GitHub Pages
 

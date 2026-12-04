@@ -57,9 +57,9 @@ footer{height:40px;padding:10px 24px;border-top:1px solid var(--line);font-size:
 <h2>Who are you?</h2>
 <div id="profiles"></div>
 <div class="ai">
-<p class="small" style="margin:0 0 6px"><b>Or describe yourself</b><span class="tag">AI</span><br>A language model turns your words into a profile.</p>
+<p class="small" style="margin:0 0 6px"><b>Or describe yourself</b><span class="tag">AI</span><br>A small language model reads your words and builds your profile.</p>
 <textarea id="desc" placeholder="e.g. I'm 72, I don't drive and I see my doctor every month"></textarea>
-<select id="engine"><option value="webllm">Run in this browser (Qwen 2.5 · 1.5B)</option><option value="ollama">Ollama on this computer</option></select>
+<select id="engine"><option value="fast">Fast · small language model (25 MB)</option><option value="webllm">Bigger AI · Qwen 2.5 LLM (slow first time)</option><option value="ollama">Ollama on this computer</option></select>
 <button class="go" id="makeProfile" style="margin-top:8px">Make my profile</button>
 <div id="aiStatus" class="small" style="margin-top:6px"></div>
 </div>
