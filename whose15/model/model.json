@@ -1,0 +1,25 @@
+{
+ "classes": [
+  "Cultura y ocio",
+  "Deporte",
+  "Farmacia",
+  "Guardería o colegio",
+  "Médico de cabecera",
+  "No sirve",
+  "Otro médico o salud",
+  "Parque o zona de juegos",
+  "Pediatra",
+  "Supermercado",
+  "Universidad"
+ ],
+ "dim": 32768,
+ "ngrams": [
+  2,
+  3,
+  4
+ ],
+ "hash": "fnv1a32",
+ "text": "\" {name} | {tag} | {spec} \".lower()",
+ "test_accuracy": 0.759,
+ "test_size": 83
+}
