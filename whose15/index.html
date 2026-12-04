@@ -4,87 +4,180 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Whose 15 minutes? · Aachen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="lib/leaflet.css">
 <link rel="stylesheet" href="lib/maplibre-gl.css">
 <style>
-:root{--ink:#1d1d1d;--grey:#6b6b6b;--line:#e3e3e3;--bg:#ffffff;--ok:#3f7d64;--miss:#b4492f}
+:root{
+  --ink:#16131f; --soft:#5d5870; --line:rgba(22,19,31,.10); --card:rgba(255,255,255,.86);
+  --violet:#5b3df5; --tomato:#ff5a36; --sun:#ffc22e; --cyan:#00b4d8; --pink:#ff3d8b; --lime:#5fc93a;
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;font-family:Arial,Helvetica,sans-serif;color:var(--ink);background:var(--bg)}
-header{padding:18px 24px;border-bottom:1px solid var(--line)}
-header h1{margin:0;font-size:24px}
-header p{margin:4px 0 0;color:var(--grey);font-size:14px;max-width:760px}
-main{display:grid;grid-template-columns:280px 1fr 340px;height:calc(100% - 118px)}
-aside{padding:20px;overflow:auto}
-#left{border-right:1px solid var(--line)}
-#right{border-left:1px solid var(--line)}
-h2{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--grey);margin:22px 0 10px}
-h2:first-child{margin-top:0}
-.prof{display:block;width:100%;text-align:left;padding:9px 12px;margin-bottom:6px;border:1px solid var(--line);background:#fff;border-radius:6px;font:inherit;cursor:pointer}
-.prof.on{border-color:var(--ink);background:var(--ink);color:#fff}
-.small{font-size:13px;color:var(--grey);line-height:1.45}
-ul.needs{margin:0;padding-left:18px;font-size:14px;line-height:1.6}
-#map{height:100%}
-table{width:100%;border-collapse:collapse;font-size:14px}
-td{padding:7px 0;border-bottom:1px solid var(--line);vertical-align:top}
-td.r{text-align:right;white-space:nowrap;padding-left:8px}
-.ok{color:var(--ok)}.miss{color:var(--miss)}.na{color:var(--grey)}
-.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
-.ex{display:inline-block;padding:6px 10px;margin:0 6px 6px 0;border:1px solid var(--line);border-radius:6px;background:#fff;font:inherit;font-size:13px;cursor:pointer}
-.leaflet-tooltip.poi{font-size:11px;padding:2px 5px}
-textarea{width:100%;min-height:70px;padding:8px;font:inherit;font-size:14px;border:1px solid var(--line);border-radius:6px;margin-bottom:8px;resize:vertical}
-.ai{border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:6px;background:#fafaf8}
-.ai select{font-size:13px;padding:6px}
-.aiout{font-size:14px;line-height:1.5;margin-top:8px}
-.tag{display:inline-block;font-size:11px;text-transform:uppercase;letter-spacing:.05em;background:#1d1d1d;color:#fff;border-radius:4px;padding:2px 6px;margin-left:6px;vertical-align:middle}
-.score{font-size:40px;font-weight:bold;margin:0}
-.bar{height:6px;background:var(--line);border-radius:3px;margin-top:4px}
-.bar i{display:block;height:6px;background:var(--ink);border-radius:3px}
-input,select{width:100%;padding:8px;font:inherit;border:1px solid var(--line);border-radius:6px;margin-bottom:8px}
-button.go{padding:8px 14px;border:0;border-radius:6px;background:var(--ink);color:#fff;font:inherit;cursor:pointer}
-.legend{display:flex;gap:4px;align-items:center;font-size:12px;color:var(--grey);margin-top:8px}
-.legend span{width:22px;height:10px;display:inline-block}
-footer{height:40px;padding:10px 24px;border-top:1px solid var(--line);font-size:12px;color:var(--grey)}
-@media (max-width:900px){main{display:block;height:auto}#map{height:60vh}#left,#right{border:0}}
+html,body{margin:0;height:100%;overflow:hidden;font-family:Archivo,Arial,sans-serif;font-stretch:112%;color:var(--ink);background:#f4f2fb}
+button,input,select,textarea{font-family:inherit;font-stretch:inherit}
+#map{position:fixed;inset:0;z-index:0}
+#map .leaflet-overlay-pane canvas{transition:opacity .6s var(--ease)}
+#map.near .leaflet-overlay-pane canvas{opacity:.55}
+#map.fading .leaflet-overlay-pane canvas{opacity:0}
+.leaflet-control-attribution{font-size:10px;background:rgba(255,255,255,.7)!important}
+.leaflet-control-zoom{border:0!important;box-shadow:0 6px 20px rgba(22,19,31,.12)!important;border-radius:12px!important;overflow:hidden}
+.leaflet-control-zoom a{border:0!important}
+
+/* ---------- intro ---------- */
+#intro{position:fixed;inset:0;z-index:50;display:grid;place-items:center;transition:opacity .9s var(--ease),transform .9s var(--ease)}
+#intro.gone{opacity:0;transform:scale(1.04);pointer-events:none}
+.veil{position:absolute;inset:0;background:rgba(246,244,252,.62);backdrop-filter:blur(2px)}
+.blob{position:absolute;width:52vmax;height:52vmax;border-radius:50%;filter:blur(70px);opacity:.42;mix-blend-mode:multiply}
+.b1{background:var(--violet);left:-14vmax;top:-18vmax;animation:drift1 18s ease-in-out infinite alternate}
+.b2{background:var(--tomato);right:-16vmax;top:8vmax;animation:drift2 22s ease-in-out infinite alternate}
+.b3{background:var(--cyan);left:18vmax;bottom:-26vmax;animation:drift3 20s ease-in-out infinite alternate}
+.b4{background:var(--sun);right:10vmax;bottom:-30vmax;opacity:.35;animation:drift1 24s ease-in-out infinite alternate-reverse}
+@keyframes drift1{to{transform:translate(12vmax,10vmax) scale(1.15)}}
+@keyframes drift2{to{transform:translate(-14vmax,8vmax) scale(.9)}}
+@keyframes drift3{to{transform:translate(10vmax,-12vmax) scale(1.1)}}
+.hero{position:relative;width:min(760px,92vw);text-align:center}
+.hero>*{opacity:0;transform:translateY(18px);animation:up .9s var(--ease) forwards}
+.hero>*:nth-child(2){animation-delay:.12s}.hero>*:nth-child(3){animation-delay:.24s}.hero>*:nth-child(4){animation-delay:.36s}.hero>*:nth-child(5){animation-delay:.48s}
+@keyframes up{to{opacity:1;transform:none}}
+.eyebrow{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--soft);font-weight:600;margin:0 0 14px}
+h1{font-stretch:125%;font-weight:900;font-size:clamp(40px,7.2vw,88px);line-height:.92;letter-spacing:-.02em;margin:0}
+h1 em{font-style:normal;background:linear-gradient(90deg,var(--violet),var(--pink),var(--tomato));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{font-size:18px;line-height:1.45;color:var(--soft);margin:18px auto 30px;max-width:560px}
+.search{display:flex;align-items:center;gap:8px;background:#fff;border-radius:999px;padding:8px 8px 8px 24px;box-shadow:0 18px 50px rgba(64,40,160,.18),0 2px 6px rgba(22,19,31,.06);transition:box-shadow .3s var(--ease),transform .3s var(--ease)}
+.search:focus-within{box-shadow:0 22px 60px rgba(64,40,160,.28),0 0 0 3px rgba(91,61,245,.25);transform:translateY(-2px)}
+.search input{flex:1;border:0;outline:0;font-size:18px;padding:12px 0;background:transparent;min-width:0}
+.go{border:0;border-radius:999px;background:var(--ink);color:#fff;font-weight:700;font-stretch:118%;padding:14px 22px;cursor:pointer;transition:transform .2s var(--ease),background .2s}
+.go:hover{transform:translateY(-1px);background:var(--violet)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:18px}
+.chip{border:1px solid var(--line);background:rgba(255,255,255,.75);border-radius:999px;padding:8px 14px;font-size:14px;cursor:pointer;transition:all .2s var(--ease)}
+.chip:hover{background:#fff;border-color:var(--violet);color:var(--violet)}
+.hint{font-size:13px;color:var(--soft);margin-top:16px;min-height:18px}
+.hint a{color:var(--ink);font-weight:600;cursor:pointer;text-decoration:underline}
+
+/* ---------- app ---------- */
+.card{position:fixed;z-index:10;background:var(--card);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.7);border-radius:22px;box-shadow:0 20px 50px rgba(40,30,90,.14);overflow:auto;opacity:0;transition:opacity .8s var(--ease),transform .8s var(--ease)}
+#left{top:16px;left:16px;bottom:16px;width:300px;padding:22px;transform:translateX(-24px)}
+#right{top:16px;right:16px;bottom:16px;width:360px;padding:22px;transform:translateX(24px)}
+body.app .card,body.app #left,body.app #right{opacity:1;transform:none}
+body.app #right{transition-delay:.12s}
+.brand{font-stretch:125%;font-weight:900;font-size:24px;line-height:.95;letter-spacing:-.01em;margin:0 0 4px}
+.brand em{font-style:normal;color:var(--violet)}
+h2{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--soft);font-weight:700;margin:22px 0 10px}
+.small{font-size:13px;color:var(--soft);line-height:1.45}
+.profiles{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.prof{border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px;text-align:left;font-size:13px;font-weight:600;cursor:pointer;transition:all .2s var(--ease)}
+.prof:hover{border-color:var(--violet)}
+.prof.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.prof.custom{grid-column:1/-1;background:linear-gradient(90deg,var(--violet),var(--pink));color:#fff;border:0}
+.mini{display:flex;gap:6px;margin-top:10px}
+.mini input{flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;padding:9px 10px;font-size:13px;background:#fff}
+.mini .go{padding:9px 12px;font-size:13px}
+.needs{display:flex;flex-wrap:wrap;gap:6px}
+.need{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:6px 10px;border-radius:999px;background:#fff;border:1px solid var(--line)}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+.legend{height:10px;border-radius:999px;background:linear-gradient(90deg,#efeefe,#c7c2ff,#9384ff,#6a4cf0,#3b1fb3);margin:6px 0 4px}
+.legend+div{display:flex;justify-content:space-between;font-size:11px;color:var(--soft)}
+.ex{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;font-size:12.5px;font-weight:600;cursor:pointer;margin:0 4px 6px 0;transition:all .2s var(--ease)}
+.ex:hover{border-color:var(--violet);color:var(--violet)}
+details{margin-top:8px}summary{font-size:12px;color:var(--soft);cursor:pointer}
+select{width:100%;margin-top:6px;border:1px solid var(--line);border-radius:10px;padding:7px;font-size:12px;background:#fff}
+.score{display:flex;align-items:baseline;gap:10px;margin:4px 0 2px}
+.score b{font-stretch:125%;font-weight:900;font-size:64px;line-height:1;letter-spacing:-.03em}
+.score span{font-size:13px;color:var(--soft)}
+.rows{margin-top:10px}
+.row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);opacity:0;transform:translateY(8px);animation:up .5s var(--ease) forwards}
+.row .ic{width:30px;height:30px;border-radius:10px;flex:none;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:800}
+.row .t{flex:1;min-width:0}.row .t b{display:block;font-size:13.5px}.row .t small{display:block;font-size:12px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .m{font-weight:800;font-stretch:118%;font-size:14px}
+.ok{color:#14a06b}.miss{color:#e0403a}.na{color:var(--soft);font-weight:500!important}
+.missing{margin-top:12px;padding:12px;border-radius:14px;background:#fff3f0;color:#b0301f;font-size:13px}
+.missing.good{background:#ebfaf2;color:#0e7c52}
+.cmp{display:grid;grid-template-columns:1fr 110px 30px;gap:8px;align-items:center;font-size:13px;padding:5px 0}
+.bar{height:8px;border-radius:999px;background:#ece9f7;overflow:hidden}.bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--violet),var(--pink));transition:width .8s var(--ease)}
+.ai{margin-top:16px;border-radius:16px;padding:14px;background:linear-gradient(135deg,rgba(91,61,245,.08),rgba(255,61,139,.08))}
+.tag{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.12em;background:linear-gradient(90deg,var(--violet),var(--pink));color:#fff;border-radius:6px;padding:3px 7px;margin-left:6px;vertical-align:middle}
+.aiout{font-size:13.5px;line-height:1.5;margin-top:8px}
+.model input{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px;font-size:13px;margin-bottom:6px;background:#fff}
+table{width:100%;border-collapse:collapse;font-size:13px}td{padding:4px 0}td.r{text-align:right}
+.empty{padding:30px 6px;text-align:center}
+.empty b{display:block;font-stretch:125%;font-weight:900;font-size:22px;margin-bottom:6px}
+.pulse{width:14px;height:14px;border-radius:50%;background:var(--violet);margin:0 auto 14px;box-shadow:0 0 0 0 rgba(91,61,245,.5);animation:pulse 1.8s infinite}
+@keyframes pulse{to{box-shadow:0 0 0 18px rgba(91,61,245,0)}}
+.leaflet-tooltip.poi{font-family:Archivo,Arial;font-stretch:112%;font-size:11px;font-weight:600;padding:3px 7px;border-radius:8px;border:0;box-shadow:0 4px 12px rgba(22,19,31,.15)}
+.pinicon{width:22px;height:22px;border-radius:50%;background:var(--ink);border:4px solid #fff;box-shadow:0 0 0 6px rgba(91,61,245,.25),0 6px 14px rgba(0,0,0,.25)}
+.foot{position:fixed;z-index:9;left:50%;bottom:10px;transform:translateX(-50%);font-size:11px;color:var(--soft);background:rgba(255,255,255,.7);padding:4px 10px;border-radius:999px;opacity:0;transition:opacity .8s}
+body.app .foot{opacity:1}
+@media (max-width:900px){#left,#right{position:relative;inset:auto;width:auto;margin:10px}body{overflow:auto}body.app #map{position:relative;height:60vh}}
 </style>
 </head>
 <body>
-<header>
-<h1>Whose 15 minutes?</h1>
-<p>A map of Aachen that shows what you can reach on foot in 15 minutes, depending on who you are. Choose a profile and click anywhere on the map.</p>
-</header>
-<main>
-<aside id="left">
-<h2>Who are you?</h2>
-<div id="profiles"></div>
-<div class="ai">
-<p class="small" style="margin:0 0 6px"><b>Or describe yourself</b><span class="tag">AI</span><br>A small language model reads your words and builds your profile.</p>
-<textarea id="desc" placeholder="e.g. I'm 72, I don't drive and I see my doctor every month"></textarea>
-<select id="engine"><option value="fast">Fast · small language model (25 MB)</option><option value="webllm">Bigger AI · Qwen 2.5 LLM (slow first time)</option><option value="ollama">Ollama on this computer</option></select>
-<button class="go" id="makeProfile" style="margin-top:8px">Make my profile</button>
-<div id="aiStatus" class="small" style="margin-top:6px"></div>
-</div>
-<p class="small" id="speed"></p>
-<h2>Try an example</h2>
-<div id="examples"></div>
-<h2>What you need nearby</h2>
-<ul class="needs" id="needlist"></ul>
-<p class="small">Each need counts as covered if there is at least one place of that type within a 15-minute walk.</p>
-<h2>Map colour</h2>
-<p class="small">Darker hexagons cover more of this profile's needs.</p>
-<div class="legend">0 <span style="background:#f4f1ea"></span><span style="background:#d6e2d9"></span><span style="background:#a9c7b6"></span><span style="background:#6f9f88"></span><span style="background:#3f7d64"></span> all</div>
-</aside>
 <div id="map"></div>
-<aside id="right">
-<div id="result"><h2>This place</h2><p class="small">Click on the map to see what is within 15 minutes.</p></div>
-<h2>Try our model</h2>
-<p class="small">Our classifier was trained on places we labelled by hand. Type the name of a place in Aachen and it guesses the category, running in your browser.</p>
-<input id="pname" placeholder="e.g. Hausarztpraxis Dr. Weber">
-<input id="ptag" placeholder="OpenStreetMap tag (optional), e.g. amenity=doctors">
-<button class="go" id="classify">Classify</button>
-<div id="pred" class="small" style="margin-top:10px"></div>
+
+<!-- intro -->
+<section id="intro">
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="blob b4"></div>
+  <div class="veil"></div>
+  <div class="hero">
+    <p class="eyebrow">Aachen · a 15-minute city map</p>
+    <h1>Whose <em>15 minutes?</em></h1>
+    <p class="sub">Tell us who you are. We show what you can reach on foot in 15 minutes, and what is missing.</p>
+    <form class="search" id="introForm">
+      <input id="introText" autocomplete="off" placeholder="Describe yourself… e.g. I'm 72 and I don't drive">
+      <button class="go" type="submit">Show my city →</button>
+    </form>
+    <div>
+      <div class="chips">
+        <button class="chip" type="button">I'm 72 and I don't drive</button>
+        <button class="chip" type="button">Student at RWTH, I go to the gym</button>
+        <button class="chip" type="button">We have two kids and a baby</button>
+      </div>
+      <p class="hint" id="introHint">Or <a id="skip">just explore the map</a></p>
+    </div>
+  </div>
+</section>
+
+<!-- app -->
+<aside id="left" class="card">
+  <p class="brand">Whose<br><em>15 minutes?</em></p>
+  <p class="small">Aachen · what is within a 15-minute walk, depending on who you are.</p>
+
+  <h2>Who are you?</h2>
+  <div class="profiles" id="profiles"></div>
+  <div class="mini">
+    <input id="desc" placeholder="Describe yourself…">
+    <button class="go" id="makeProfile">AI</button>
+  </div>
+  <p class="small" id="aiStatus" style="margin:6px 0 0"></p>
+  <details><summary>AI model</summary>
+    <select id="engine"><option value="fast">Fast · small language model (25 MB)</option><option value="webllm">Bigger AI · Qwen 2.5 LLM (slow first time)</option><option value="ollama">Ollama on this computer</option></select>
+  </details>
+
+  <h2>What you need nearby</h2>
+  <div class="needs" id="needlist"></div>
+  <p class="small" id="speed" style="margin-top:10px"></p>
+
+  <h2>Try a place</h2>
+  <div id="examples"></div>
+
+  <h2>Map colour</h2>
+  <div class="legend"></div><div><span>nothing nearby</span><span>everything</span></div>
 </aside>
-</main>
-<footer>Data © OpenStreetMap contributors · Basemap OpenFreeMap · Student project, Intelligence From the Field, RWTH Aachen · Cafés and bars are not counted as culture</footer>
+
+<aside id="right" class="card">
+  <div id="result"><div class="empty"><div class="pulse"></div><b>Click on the map</b><span class="small">or try a place on the left, to see what is within 15 minutes.</span></div></div>
+  <div class="ai model">
+    <b style="font-size:13px">Try our model</b><span class="tag">AI</span>
+    <p class="small" style="margin:6px 0 10px">Our classifier, trained on places we labelled by hand, guesses what a place is from its name.</p>
+    <input id="pname" placeholder="e.g. Hausarztpraxis Dr. Weber">
+    <input id="ptag" placeholder="OpenStreetMap tag (optional)">
+    <button class="go" id="classify" style="padding:9px 14px;font-size:13px">Classify</button>
+    <div id="pred" class="small" style="margin-top:10px"></div>
+  </div>
+</aside>
+<div class="foot">Data © OpenStreetMap contributors · OpenFreeMap · Student project, Intelligence From the Field, RWTH Aachen · Cafés and bars are not counted as culture</div>
 
 <script src="lib/leaflet.js"></script>
 <script src="lib/maplibre-gl.js"></script>
@@ -95,12 +188,12 @@ footer{height:40px;padding:10px 24px;border-top:1px solid var(--line);font-size:
 <script src="data/busstops.js"></script>
 <script src="model/features.js"></script>
 <script>
-const NEED_NAMES={super:'Supermarket',pharm:'Pharmacy',uni:'University',sport:'Sport',culture:'Culture and leisure',bus:'Bus stop',school:'Nursery or school',park:'Park or playground',gp:'GP (family doctor)',gp_paed:'GP or paediatrician',paed:'Paediatrician'};
+const NEED_NAMES={super:'Supermarket',pharm:'Pharmacy',uni:'University',sport:'Sport',culture:'Culture',bus:'Bus stop',school:'Nursery or school',park:'Park or playground',gp:'GP (family doctor)',gp_paed:'GP or paediatrician',paed:'Paediatrician'};
+const SHORT={super:'S',pharm:'+',uni:'U',sport:'Sp',culture:'C',bus:'B',school:'K',park:'P',gp:'Dr',gp_paed:'Dr',paed:'Dr'};
 const NEED_CATS={gp_paed:['gp','paed']};
 const catsFor=n=>NEED_CATS[n]||[n];
-const COLOR={super:'#2e6fb7',pharm:'#2f9e5b',uni:'#7a4fb5',sport:'#e08a1e',culture:'#c2417f',bus:'#4a4a4a',school:'#d1a400',park:'#6aa84f',gp:'#d64b3a',gp_paed:'#d64b3a',paed:'#d64b3a'};
+const COLOR={super:'#ff5a36',pharm:'#00b884',uni:'#00b4d8',sport:'#2f6bff',culture:'#9b5cff',bus:'#16131f',school:'#ffb800',park:'#5fc93a',gp:'#ff3d8b',gp_paed:'#ff3d8b',paed:'#ff3d8b'};
 const EXAMPLES=[['City centre',50.7762,6.0838],['Haaren',50.7945,6.1255],['Richterich',50.8105,6.0610]];
-// bus stops: only downloaded for the central area, so outside that box we say "no data"
 const BUS=window.BUSSTOPS||[];
 const BUSBOX=BUS.length?{s:Math.min(...BUS.map(b=>b[0])),n:Math.max(...BUS.map(b=>b[0])),w:Math.min(...BUS.map(b=>b[1])),e:Math.max(...BUS.map(b=>b[1]))}:null;
 const busKnown=(la,lo)=>BUSBOX&&la>=BUSBOX.s&&la<=BUSBOX.n&&lo>=BUSBOX.w&&lo<=BUSBOX.e;
@@ -115,7 +208,8 @@ const P=window.PLACES.map(([la,lo,name,cat,hand])=>{const [x,y]=toXY(la,lo);retu
 const minutes=(d,speed)=>d*RULES.detour/(speed*1000/60);
 
 // ---------- map ----------
-const map=L.map('map',{preferCanvas:true}).setView(CENTER,13);
+const map=L.map('map',{preferCanvas:true,zoomControl:false}).setView(CENTER,13);
+L.control.zoom({position:'bottomright'}).addTo(map);
 try{ L.maplibreGL({style:'https://tiles.openfreemap.org/styles/positron',attribution:'© OpenStreetMap contributors · OpenFreeMap'}).addTo(map); }
 catch(e){ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors'}).addTo(map); }
 
@@ -127,72 +221,84 @@ for(let r=-Math.ceil(RADIUS_M/H);r<=Math.ceil(RADIUS_M/H);r++)for(let q=-Math.ce
   const pts=[];for(let k=0;k<6;k++){const a=Math.PI/180*(60*k-30);pts.push(toLL(x+EDGE*Math.cos(a),y+EDGE*Math.sin(a)));}
   hexes.push({x,y,pts,la:hla,lo:hlo});
 }
-// nearest distance per category for each hexagon centre
 const ALLCATS=[...new Set(P.map(p=>p.cat))];
 for(const h of hexes){h.d={};for(const c of ALLCATS)h.d[c]=Infinity;}
 for(const p of P)for(const h of hexes){const d=Math.hypot(p.x-h.x,p.y-h.y);if(d<h.d[p.cat])h.d[p.cat]=d;}
 
-const COLS=['#f4f1ea','#d6e2d9','#a9c7b6','#6f9f88','#3f7d64'];
-const layer=L.layerGroup().addTo(map); let polys=[];
+const COLS=['#efeefe','#c7c2ff','#9384ff','#6a4cf0','#3b1fb3'];
+const layer=L.layerGroup().addTo(map);
 function share(dists,prof,la,lo){
   const needs=prof.needs.filter(n=>!noData(n,la,lo)); let ok=0;
   for(const n of needs){const d=Math.min(...catsFor(n).map(c=>dists[c]??Infinity)); if(minutes(d,prof.speed)<=RULES.minutes)ok++;}
   return [ok,needs.length];
 }
 function drawHexes(){
-  layer.clearLayers(); polys=[];
-  const prof=RULES.profiles[current];
-  for(const h of hexes){const [ok,n]=share(h.d,prof,h.la,h.lo);const i=Math.min(4,Math.floor(ok/n*4.999));
-    polys.push(L.polygon(h.pts,{stroke:true,color:'#fff',weight:.4,fillColor:COLS[i],fillOpacity:.55}).addTo(layer));}
+  const el=document.getElementById('map'); el.classList.add('fading');
+  setTimeout(()=>{
+    layer.clearLayers();
+    const prof=RULES.profiles[current];
+    for(const h of hexes){const [ok,n]=share(h.d,prof,h.la,h.lo);const i=Math.min(4,Math.floor(ok/n*4.999));
+      L.polygon(h.pts,{stroke:true,color:'#fff',weight:.6,fillColor:COLS[i],fillOpacity:.42}).addTo(layer);}
+    requestAnimationFrame(()=>el.classList.remove('fading'));
+  },250);
 }
 
 // ---------- profiles ----------
 let current='student', pin=null, circle=null; const poiLayer=L.layerGroup().addTo(map);
+map.createPane('pois'); map.getPane('pois').style.zIndex=610; const poiRenderer=L.canvas({pane:'pois'});
 function renderProfiles(){
   const el=document.getElementById('profiles'); el.innerHTML='';
   for(const [k,p] of Object.entries(RULES.profiles)){
-    const b=document.createElement('button');b.className='prof'+(k===current?' on':'');b.textContent=p.name;
+    const b=document.createElement('button');b.className='prof'+(k===current?' on':'')+(k==='custom'?' custom':'');b.textContent=p.name;
     b.onclick=()=>{current=k;renderProfiles();drawHexes();if(pin)showPoint(pin.getLatLng());};el.appendChild(b);}
   const p=RULES.profiles[current];
   const r=Math.round(RULES.minutes/60*p.speed*1000/RULES.detour/10)*10;
-  document.getElementById('speed').textContent=`Walking speed ${p.speed} km/h, so 15 minutes is about ${r} m in a straight line.`;
-  document.getElementById('needlist').innerHTML=p.needs.map(n=>`<li><span class="dot" style="background:${COLOR[n]}"></span>${NEED_NAMES[n]}</li>`).join('');
+  document.getElementById('speed').textContent=`Walking at ${p.speed} km/h, 15 minutes is about ${r} m in a straight line.`;
+  document.getElementById('needlist').innerHTML=p.needs.map(n=>`<span class="need"><span class="dot" style="background:${COLOR[n]}"></span>${NEED_NAMES[n]}</span>`).join('');
 }
 
 // ---------- click on the map ----------
+const pinIcon=L.divIcon({className:'',html:'<div class="pinicon"></div>',iconSize:[22,22],iconAnchor:[11,11]});
 function showPoint(ll){
   const prof=RULES.profiles[current]; const [x,y]=toXY(ll.lat,ll.lng);
   if(pin)map.removeLayer(pin); if(circle)map.removeLayer(circle); poiLayer.clearLayers();
   const reach=RULES.minutes/60*prof.speed*1000/RULES.detour;
-  pin=L.marker(ll).addTo(map);
-  circle=L.circle(ll,{radius:RULES.minutes/60*prof.speed*1000/RULES.detour,color:'#1d1d1d',weight:1,dashArray:'4 4',fill:false}).addTo(map);
-  let rows='',ok=0,n=0,missing=[]; const facts=[];
+  circle=L.circle(ll,{radius:reach,color:'#5b3df5',weight:2,dashArray:'6 6',fillColor:'#5b3df5',fillOpacity:.06}).addTo(map);
+  pin=L.marker(ll,{icon:pinIcon}).addTo(map);
+  let rows='',ok=0,n=0,missing=[],k=0; const facts=[];
   for(const need of prof.needs){
-    if(noData(need,ll.lat,ll.lng)){rows+=`<tr><td>${NEED_NAMES[need]}</td><td class="r na">no data here</td></tr>`;continue;}
+    const delay=`style="animation-delay:${(k++)*60}ms"`;
+    if(noData(need,ll.lat,ll.lng)){rows+=`<div class="row" ${delay}><div class="ic" style="background:${COLOR[need]}">${SHORT[need]}</div><div class="t"><b>${NEED_NAMES[need]}</b><small>no data for this area</small></div><div class="m na">–</div></div>`;continue;}
     n++; let best=null,bd=Infinity;
     for(const p of P) if(catsFor(need).includes(p.cat)){const d=Math.hypot(p.x-x,p.y-y);if(d<bd){bd=d;best=p;}
-      if(d<=reach) L.circleMarker([p.la,p.lo],{radius:4,color:'#fff',weight:1,fillColor:COLOR[need],fillOpacity:.9}).bindTooltip(p.name,{className:'poi'}).addTo(poiLayer);}
-    const m=minutes(bd,prof.speed); const good=m<=RULES.minutes; facts.push({need:NEED_NAMES[need],nearest:best?best.name:null,minutes:isFinite(m)?Math.round(m):null,within15:good});
-    if(best) L.circleMarker([best.la,best.lo],{radius:8,color:'#1d1d1d',weight:2,fillColor:COLOR[need],fillOpacity:1}).bindTooltip(`${best.name} · ${Math.round(m)} min`,{permanent:true,direction:'right',className:'poi'}).addTo(poiLayer); if(good)ok++; else missing.push(NEED_NAMES[need].toLowerCase());
-    rows+=`<tr><td><span class="dot" style="background:${COLOR[need]}"></span>${NEED_NAMES[need]}<br><span class="small">${best?best.name:''}</span></td><td class="r ${good?'ok':'miss'}">${isFinite(m)?Math.round(m)+' min':'–'}</td></tr>`;
+      if(d<=reach) L.circleMarker([p.la,p.lo],{renderer:poiRenderer,pane:'pois',radius:4.5,color:'#fff',weight:1.2,fillColor:COLOR[need],fillOpacity:.95}).bindTooltip(p.name,{className:'poi'}).addTo(poiLayer);}
+    const m=minutes(bd,prof.speed); const good=m<=RULES.minutes;
+    facts.push({need:NEED_NAMES[need],nearest:best?best.name:null,minutes:isFinite(m)?Math.round(m):null,within15:good});
+    if(best) L.circleMarker([best.la,best.lo],{renderer:poiRenderer,pane:'pois',radius:9,color:'#fff',weight:3,fillColor:COLOR[need],fillOpacity:1}).bindTooltip(`${best.name} · ${Math.round(m)} min`,{permanent:true,direction:'right',offset:[10,0],className:'poi'}).addTo(poiLayer);
+    if(good)ok++; else missing.push(NEED_NAMES[need].toLowerCase());
+    rows+=`<div class="row" ${delay}><div class="ic" style="background:${COLOR[need]}">${SHORT[need]}</div><div class="t"><b>${NEED_NAMES[need]}</b><small>${best?best.name:''}</small></div><div class="m ${good?'ok':'miss'}">${isFinite(m)?Math.round(m)+' min':'–'}</div></div>`;
   }
   const others=Object.entries(RULES.profiles).map(([k,p])=>{
     const d={};for(const c of ALLCATS){d[c]=Infinity;}for(const q of P){const dd=Math.hypot(q.x-x,q.y-y);if(dd<d[q.cat])d[q.cat]=dd;}
-    const [a,b]=share(d,p,ll.lat,ll.lng);return `<tr><td>${p.name}</td><td class="r" style="width:45%"><div class="bar"><i style="width:${a/b*100}%"></i></div></td><td class="r">${a}/${b}</td></tr>`;}).join('');
-  document.getElementById('result').innerHTML=`<h2>This place</h2>
-   <p class="score">${ok}/${n}</p><p class="small">needs within a 15-minute walk for: ${prof.name.toLowerCase()}</p>
-   <table>${rows}</table>
-   <p class="small" style="margin-top:10px">${missing.length?'<b>Missing:</b> '+missing.join(', ')+'.':'Everything this profile needs is within 15 minutes.'}</p>
-   <h2>Same place, other people</h2><table>${others}</table>
-   <div class="ai" style="margin-top:16px"><button class="go" id="explain">Explain this place</button><span class="tag">AI</span><div id="explainOut" class="aiout"></div></div>`;
+    const [a,b]=share(d,p,ll.lat,ll.lng);return `<div class="cmp"><span>${p.name}</span><div class="bar"><i style="width:0" data-w="${a/b*100}"></i></div><b>${a}/${b}</b></div>`;}).join('');
+  const col=ok===n?'#14a06b':ok/n>=.5?'#5b3df5':'#e0403a';
+  document.getElementById('result').innerHTML=`<h2 style="margin-top:0">This place</h2>
+   <div class="score"><b style="color:${col}">${ok}/${n}</b><span>needs within a 15-minute walk<br>for ${prof.name.toLowerCase()}</span></div>
+   <div class="rows">${rows}</div>
+   <div class="missing ${missing.length?'':'good'}">${missing.length?'<b>Missing:</b> '+missing.join(', ')+'.':'Everything this profile needs is within 15 minutes.'}</div>
+   <h2>Same place, other people</h2>${others}
+   <div class="ai"><button class="go" id="explain" style="padding:9px 14px;font-size:13px">Explain this place</button><span class="tag">AI</span><div id="explainOut" class="aiout"></div></div>`;
+  requestAnimationFrame(()=>document.querySelectorAll('.bar i').forEach(i=>i.style.width=i.dataset.w+'%'));
   window.LAST={profile:prof.name,speed:prof.speed,score:`${ok}/${n}`,facts,missing};
   document.getElementById('explain').onclick=()=>window.AI&&window.AI.explain();
 }
-map.on('click',e=>showPoint(e.latlng));
+map.on('zoomend',()=>document.getElementById('map').classList.toggle('near',map.getZoom()>=15));
+map.on('click',e=>{if(document.body.classList.contains('app'))showPoint(e.latlng);});
 document.getElementById('examples').innerHTML=EXAMPLES.map(([n],i)=>`<button class="ex" data-i="${i}">${n}</button>`).join('');
-document.querySelectorAll('.ex').forEach(b=>b.onclick=()=>{const [,la,lo]=EXAMPLES[b.dataset.i];map.setView([la,lo],15);showPoint(L.latLng(la,lo));});
+const goTo=(la,lo)=>{map.flyTo([la,lo],15,{duration:1.2});setTimeout(()=>showPoint(L.latLng(la,lo)),900);};
+document.querySelectorAll('.ex').forEach(b=>b.onclick=()=>{const [,la,lo]=EXAMPLES[b.dataset.i];goTo(la,lo);});
 
-// ---------- our model in the browser ----------
+// ---------- our classifier in the browser ----------
 let session=null, meta=null;
 async function loadModel(){
   ort.env.wasm.numThreads=1;
@@ -209,6 +315,25 @@ document.getElementById('classify').onclick=async()=>{
     const pr=Array.from(r.probabilities.data).map((v,i)=>[meta.classes[i],v]).sort((a,b)=>b[1]-a[1]).slice(0,3);
     out.innerHTML='<table>'+pr.map(([c,v],i)=>`<tr><td>${i?c:'<b>'+c+'</b>'}</td><td class="r">${Math.round(v*100)} %</td></tr>`).join('')+'</table><p class="small">Categories are in Spanish, as we labelled them.</p>';
   }catch(e){console.error('model',e);out.textContent='The model could not load here. Open the page from GitHub Pages or a local server (see README).';}
+};
+
+// ---------- intro ----------
+function enterApp(){
+  document.getElementById('intro').classList.add('gone');
+  document.body.classList.add('app');
+  setTimeout(()=>document.getElementById('intro').remove(),1000);
+}
+document.getElementById('skip').onclick=()=>{enterApp();goTo(50.7762,6.0838);};
+document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{document.getElementById('introText').value=c.textContent;document.getElementById('introForm').requestSubmit();});
+document.getElementById('introForm').onsubmit=async(e)=>{
+  e.preventDefault();
+  const text=document.getElementById('introText').value.trim();
+  const hint=document.getElementById('introHint');
+  if(!text){document.getElementById('introText').focus();return;}
+  if(!window.AI){hint.textContent='The AI is still loading, one moment…';return;}
+  hint.textContent='Reading who you are…';
+  const ok=await window.AI.makeProfile(text,(t)=>hint.textContent=t);
+  if(ok){enterApp();goTo(50.7762,6.0838);}
 };
 
 // used by ai.js

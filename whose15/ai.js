@@ -38,9 +38,15 @@ const NEED_LABEL = { pharm: "pharmacy", gp: "doctor", paed: "paediatrician", sch
 let embedder = null, anchors = null;
 const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
 
-async function getEmbedder() {
-  if (embedder) return embedder;
-  status("Loading the small language model (25 MB, only the first time)…");
+let embedderPromise = null;
+async function getEmbedder(say = status) {
+  if (embedder && anchors) return embedder;
+  if (embedderPromise) { say("Loading the small language model (only the first time)…"); return embedderPromise; }
+  say("Loading the small language model (25 MB, only the first time)…");
+  embedderPromise = loadEmbedder().catch((e) => { embedderPromise = null; throw e; });
+  return embedderPromise;
+}
+async function loadEmbedder() {
   const { pipeline } = await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1");
   embedder = await pipeline("feature-extraction", EMBED_MODEL, { dtype: "q8" });
   const embed = async (arr) => (await embedder(arr, { pooling: "mean", normalize: true })).tolist();
@@ -51,9 +57,9 @@ async function getEmbedder() {
   return embedder;
 }
 
-async function profileFast(text) {
-  const e = await getEmbedder();
-  status("Reading your description…");
+async function profileFast(text, say = status) {
+  const e = await getEmbedder(say);
+  say("Reading your description…");
   // split into short pieces, so "I'm 72 and I have a dog" is read as two ideas
   const parts = text.split(/[.,;!?]|\band\b|\bbut\b|\by\b|\bund\b/i).map((s) => s.trim()).filter((s) => s.length > 2);
   const vecs = await e.embed(parts.length ? parts : [text]);
@@ -115,8 +121,8 @@ Answer ONLY with JSON like {"label":"max 4 words","speed_kmh":4,"needs":["super"
 speed_kmh: adult 4.5, student 5, older person or with a pram 3, walking difficulties 2.5.
 needs: 4 to 7 keys from: super, pharm, gp, paed, school, park, sport, culture, uni, bus. Always include super. Include bus if no car.`;
 
-async function profileLLM(text) {
-  status("Thinking…");
+async function profileLLM(text, say = status) {
+  say("Thinking…");
   const out = await chat([{ role: "system", content: PROFILE_PROMPT }, { role: "user", content: text }], true);
   return JSON.parse(out.slice(out.indexOf("{"), out.lastIndexOf("}") + 1));
 }
@@ -131,24 +137,29 @@ function cleanProfile(p) {
   return { name: "You: " + String(p.label || "custom").slice(0, 30), speed, needs: merged.slice(0, 7), reason: String(p.reason || "") };
 }
 
-document.getElementById("makeProfile").onclick = async () => {
-  const text = document.getElementById("desc").value.trim();
-  if (!text) { status("Write a sentence about yourself first."); return; }
+// used by the intro search bar and by the small box in the left panel
+async function makeProfile(text, say = status) {
+  if (!text) { say("Write a sentence about yourself first."); return false; }
   try {
-    const raw = engineChoice() === "fast" ? await profileFast(text) : await profileLLM(text);
+    const raw = engineChoice() === "fast" ? await profileFast(text, say) : await profileLLM(text, say);
     const p = cleanProfile(raw);
     window.App.addProfile(p);
-    status(`${p.reason} Walking speed ${p.speed} km/h. Now click on the map.`);
+    status(`${p.reason} Walking speed ${p.speed} km/h.`);
+    return true;
   } catch (e) {
-    status("It didn't work: " + e.message);
+    say("It didn't work: " + e.message);
+    return false;
   }
-};
+}
+document.getElementById("makeProfile").onclick = () => makeProfile(document.getElementById("desc").value.trim());
+document.getElementById("desc").addEventListener("keydown", (e) => { if (e.key === "Enter") document.getElementById("makeProfile").click(); });
 
 const EXPLAIN_PROMPT = `You explain a result of a 15-minute-city map of Aachen to a normal person.
 Use ONLY the facts given. Do not invent places, numbers or reasons.
 Write 2 or 3 short, plain sentences in English: what is close, what is missing, and what that means in daily life.`;
 
 window.AI = {
+  makeProfile,
   async explain() {
     const out = document.getElementById("explainOut");
     if (!window.LAST) return;
@@ -164,3 +175,6 @@ window.AI = {
     }
   }
 };
+
+// start loading the small model quietly, so it is ready when someone types
+setTimeout(() => { getEmbedder(() => {}).catch(() => {}); }, 1200);
