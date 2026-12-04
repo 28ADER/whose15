@@ -107,6 +107,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}td{padding:4px 0}td.r{t
 .pulse{width:14px;height:14px;border-radius:50%;background:var(--violet);margin:0 auto 14px;box-shadow:0 0 0 0 rgba(91,61,245,.5);animation:pulse 1.8s infinite}
 @keyframes pulse{to{box-shadow:0 0 0 18px rgba(91,61,245,0)}}
 .leaflet-tooltip.poi{font-family:Archivo,Arial;font-stretch:112%;font-size:11px;font-weight:600;padding:3px 7px;border-radius:8px;border:0;box-shadow:0 4px 12px rgba(22,19,31,.15)}
+.staricon{width:30px;height:30px;border-radius:50%;background:#16131f;color:#ffd34d;display:grid;place-items:center;font-size:16px;border:3px solid #fff;box-shadow:0 6px 16px rgba(0,0,0,.3)}
 .pinicon{width:22px;height:22px;border-radius:50%;background:var(--ink);border:4px solid #fff;box-shadow:0 0 0 6px rgba(91,61,245,.25),0 6px 14px rgba(0,0,0,.25)}
 .foot{position:fixed;z-index:9;left:50%;bottom:10px;transform:translateX(-50%);font-size:11px;color:var(--soft);background:rgba(255,255,255,.7);padding:4px 10px;border-radius:999px;opacity:0;transition:opacity .8s}
 body.app .foot{opacity:1}
@@ -155,6 +156,9 @@ body.app .foot{opacity:1}
     <select id="engine"><option value="fast">Fast · small language model (25 MB)</option><option value="webllm">Bigger AI · Qwen 2.5 LLM (slow first time)</option><option value="ollama">Ollama on this computer</option></select>
   </details>
 
+  <h2>Where do you go every day?</h2>
+  <div class="placebox"><button class="ex" id="placeBtn">📍 Add my place</button><p class="small" id="placeTxt" style="margin:6px 0 0"></p></div>
+
   <h2>What you need nearby</h2>
   <div class="needs" id="needlist"></div>
   <p class="small" id="speed" style="margin-top:10px"></p>
@@ -185,11 +189,11 @@ body.app .foot{opacity:1}
 <script src="data/busstops.js"></script>
 <script src="model/features.js"></script>
 <script>
-const NEED_NAMES={food:'Eating out',super:'Supermarket',pharm:'Pharmacy',uni:'University',sport:'Sport',culture:'Culture',bus:'Bus stop',school:'Nursery or school',park:'Park or playground',gp:'GP (family doctor)',gp_paed:'GP or paediatrician',paed:'Paediatrician'};
-const SHORT={food:'F',super:'S',pharm:'+',uni:'U',sport:'Sp',culture:'C',bus:'B',school:'K',park:'P',gp:'Dr',gp_paed:'Dr',paed:'Dr'};
+const NEED_NAMES={mine:'My place',food:'Eating out',super:'Supermarket',pharm:'Pharmacy',uni:'University',sport:'Sport',culture:'Culture',bus:'Bus stop',school:'Nursery or school',park:'Park or playground',gp:'GP (family doctor)',gp_paed:'GP or paediatrician',paed:'Paediatrician'};
+const SHORT={mine:'★',food:'F',super:'S',pharm:'+',uni:'U',sport:'Sp',culture:'C',bus:'B',school:'K',park:'P',gp:'Dr',gp_paed:'Dr',paed:'Dr'};
 const NEED_CATS={gp_paed:['gp','paed']};
 const catsFor=n=>NEED_CATS[n]||[n];
-const COLOR={food:'#ff9500',super:'#ff5a36',pharm:'#00b884',uni:'#00b4d8',sport:'#2f6bff',culture:'#9b5cff',bus:'#16131f',school:'#f2c200',park:'#5fc93a',gp:'#ff3d8b',gp_paed:'#ff3d8b',paed:'#ff3d8b'};
+const COLOR={mine:'#16131f',food:'#ff9500',super:'#ff5a36',pharm:'#00b884',uni:'#00b4d8',sport:'#2f6bff',culture:'#9b5cff',bus:'#64748b',school:'#f2c200',park:'#5fc93a',gp:'#ff3d8b',gp_paed:'#ff3d8b',paed:'#ff3d8b'};
 const BUS=window.BUSSTOPS||[];
 const BUSBOX=BUS.length?{s:Math.min(...BUS.map(b=>b[0])),n:Math.max(...BUS.map(b=>b[0])),w:Math.min(...BUS.map(b=>b[1])),e:Math.max(...BUS.map(b=>b[1]))}:null;
 const busKnown=(la,lo)=>BUSBOX&&la>=BUSBOX.s&&la<=BUSBOX.n&&lo>=BUSBOX.w&&lo<=BUSBOX.e;
@@ -213,6 +217,10 @@ function placeOK(p,need,prof){
   return !likes.length||p.kind.some(k=>likes.includes(k));
 }
 const hasPrefs=(prof,need)=>prof.prefs&&KIND_OF[need]&&((prof.prefs.like||[]).some(k=>KIND_OF[need].includes(k))||(prof.prefs.dislike||[]).some(k=>KIND_OF[need].includes(k)));
+// ---------- "my place": a spot the person goes to every day (faculty, work, school) ----------
+let myPlace=null, pickingPlace=false;
+const needsOf=prof=>myPlace?[...prof.needs,'mine']:prof.needs;
+try{const s=JSON.parse(localStorage.getItem('whose15-myplace')||'null');if(s){const [x,y]=toXY(s.la,s.lo);myPlace={...s,x,y};}}catch(e){}
 function nearestDist(x,y,need,prof){let bd=Infinity;for(const p of P)if(p.cat===need&&placeOK(p,need,prof)){const d=Math.hypot(p.x-x,p.y-y);if(d<bd)bd=d;}return bd;}
 
 // ---------- map ----------
@@ -247,8 +255,9 @@ const COLS=['#f4f2ff','#ddd7ff','#c0b5ff','#a08fff','#8169f7'];
 const HEX_OPACITY=0.45;
 const layer=L.layerGroup().addTo(map);
 function share(dists,prof,la,lo,x,y){
-  const needs=prof.needs.filter(n=>!noData(n,la,lo)); let ok=0;
-  for(const n of needs){const d=hasPrefs(prof,n)?nearestDist(x,y,n,prof):Math.min(...catsFor(n).map(c=>dists[c]??Infinity)); if(minutes(d,prof.speed)<=RULES.minutes)ok++;}
+  const needs=needsOf(prof).filter(n=>!noData(n,la,lo)); let ok=0;
+  for(const n of needs){
+    if(n==='mine'){if(minutes(Math.hypot(x-myPlace.x,y-myPlace.y),prof.speed)<=RULES.minutes)ok++;continue;}const d=hasPrefs(prof,n)?nearestDist(x,y,n,prof):Math.min(...catsFor(n).map(c=>dists[c]??Infinity)); if(minutes(d,prof.speed)<=RULES.minutes)ok++;}
   return [ok,needs.length];
 }
 function hexColors(){
@@ -286,7 +295,7 @@ function renderProfiles(){
   const p=RULES.profiles[current];
   const r=Math.round(RULES.minutes/60*p.speed*1000/RULES.detour/10)*10;
   document.getElementById('speed').textContent=`Walking at ${p.speed} km/h, 15 minutes is about ${r} m in a straight line.`;
-  document.getElementById('needlist').innerHTML=p.needs.map(n=>`<span class="need"><span class="dot" style="background:${COLOR[n]}"></span>${NEED_NAMES[n]}</span>`).join('')
+  document.getElementById('needlist').innerHTML=needsOf(p).map(n=>`<span class="need"><span class="dot" style="background:${COLOR[n]}"></span>${n==='mine'?'My place':NEED_NAMES[n]}</span>`).join('')
     +(p.prefs&&(p.prefs.like||[]).length?`<span class="need pref">♥ ${p.prefs.like.join(', ')}</span>`:'')
     +(p.prefs&&(p.prefs.dislike||[]).length?`<span class="need pref no">✕ ${p.prefs.dislike.join(', ')}</span>`:'');
 }
@@ -300,9 +309,12 @@ function showPoint(ll){
   circle=L.circle(ll,{radius:reach,color:'#5b3df5',weight:2,dashArray:'6 6',fillColor:'#5b3df5',fillOpacity:.06}).addTo(map);
   pin=L.marker(ll,{icon:pinIcon}).addTo(map);
   let rows='',ok=0,n=0,missing=[],k=0; const facts=[];
-  for(const need of prof.needs){
+  for(const need of needsOf(prof)){
     const delay=`style="animation-delay:${(k++)*60}ms"`;
     if(noData(need,ll.lat,ll.lng)){rows+=`<div class="row" ${delay}><div class="ic" style="background:${COLOR[need]}">${SHORT[need]}</div><div class="t"><b>${NEED_NAMES[need]}</b><small>no data for this area</small></div><div class="m na">–</div></div>`;continue;}
+    if(need==='mine'){n++;const m=minutes(Math.hypot(x-myPlace.x,y-myPlace.y),prof.speed),good=m<=RULES.minutes;if(good)ok++;else missing.push('your place');
+      facts.push({need:'My place',nearest:myPlace.name,minutes:Math.round(m),within15:good});
+      rows+=`<div class="row" ${delay}><div class="ic" style="background:${COLOR.mine}">★</div><div class="t"><b>My place</b><small>${myPlace.name}</small></div><div class="m ${good?'ok':'miss'}">${Math.round(m)} min</div></div>`;continue;}
     n++; let best=null,bd=Infinity;
     for(const p of P) if(catsFor(need).includes(p.cat)&&placeOK(p,need,prof)){const d=Math.hypot(p.x-x,p.y-y);if(d<bd){bd=d;best=p;}
       if(d<=reach) L.circleMarker([p.la,p.lo],{renderer:poiRenderer,pane:'pois',radius:4.5,color:'#fff',weight:1.2,fillColor:COLOR[need],fillOpacity:.95}).bindTooltip(p.name,{className:'poi'}).addTo(poiLayer);}
@@ -326,7 +338,28 @@ function showPoint(ll){
   window.LAST={profile:prof.name,speed:prof.speed,score:`${ok}/${n}`,facts,missing};
   document.getElementById('explain').onclick=()=>window.AI&&window.AI.explain();
 }
-map.on('click',e=>{if(document.body.classList.contains('app'))showPoint(e.latlng);});
+map.on('click',e=>{if(!document.body.classList.contains('app'))return; if(pickingPlace){setMyPlace(e.latlng);return;} showPoint(e.latlng);});
+const starIcon=L.divIcon({className:'',html:'<div class="staricon">★</div>',iconSize:[30,30],iconAnchor:[15,15]});
+let starMarker=null;
+function nameNear(ll){const [x,y]=toXY(ll.lat,ll.lng);let b=null,bd=120;for(const p of P){if(p.cat==='bus')continue;const d=Math.hypot(p.x-x,p.y-y);if(d<bd){bd=d;b=p;}}return b?b.name:'Your place';}
+function drawStar(){if(starMarker)map.removeLayer(starMarker);starMarker=myPlace?L.marker([myPlace.la,myPlace.lo],{icon:starIcon}).bindTooltip('My place · '+myPlace.name,{className:'poi',direction:'top',offset:[0,-14]}).addTo(map):null;}
+function setMyPlace(ll){
+  pickingPlace=false; document.getElementById('map').style.cursor='';
+  const [x,y]=toXY(ll.lat,ll.lng); myPlace={la:ll.lat,lo:ll.lng,x,y,name:nameNear(ll)};
+  try{localStorage.setItem('whose15-myplace',JSON.stringify({la:ll.lat,lo:ll.lng,name:myPlace.name}));}catch(e){}
+  drawStar(); renderPlaceBox(); renderProfiles(); drawHexes(); if(pin)showPoint(pin.getLatLng());
+}
+function renderPlaceBox(){
+  const b=document.getElementById('placeBtn'), t=document.getElementById('placeTxt');
+  if(pickingPlace){b.textContent='Cancel';t.textContent='Now click on the map where you go every day.';return;}
+  b.textContent=myPlace?'Remove':'📍 Add my place';
+  t.textContent=myPlace?'★ '+myPlace.name+' counts as one of your needs.':'Your faculty, work or your child\'s school: the map adds it to your needs.';
+}
+document.getElementById('placeBtn').onclick=()=>{
+  if(pickingPlace){pickingPlace=false;document.getElementById('map').style.cursor='';renderPlaceBox();return;}
+  if(myPlace){myPlace=null;try{localStorage.removeItem('whose15-myplace');}catch(e){}drawStar();renderPlaceBox();renderProfiles();drawHexes();if(pin)showPoint(pin.getLatLng());return;}
+  pickingPlace=true;document.getElementById('map').style.cursor='crosshair';renderPlaceBox();
+};
 const goTo=(la,lo)=>{map.flyTo([la,lo],15,{duration:1.2});setTimeout(()=>showPoint(L.latLng(la,lo)),900);};
 
 // ---------- our classifier in the browser ----------
@@ -369,7 +402,7 @@ document.getElementById('introForm').onsubmit=async(e)=>{
 
 // used by ai.js
 window.App={RULES,NEED_NAMES,SPORT_KINDS,FOOD_KINDS,addProfile(p){RULES.profiles.custom=p;current='custom';renderProfiles();drawHexes();if(pin)showPoint(pin.getLatLng());}};
-renderProfiles(); drawHexes();
+renderProfiles(); renderPlaceBox(); drawStar(); drawHexes();
 </script>
 <script type="module" src="ai.js"></script>
 </body>
