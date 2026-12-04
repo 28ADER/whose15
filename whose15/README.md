@@ -28,6 +28,8 @@ Walking time = straight-line distance × 1.25 (streets are not straight) ÷ spee
 2. **Our own model.** A small classifier (character n-grams + logistic regression) trained on those labels. It reads the name of a place, and the OSM tag if there is one, and predicts one of our categories. It is exported to ONNX and runs in the browser with onnxruntime-web ("Try our model" box).
 3. **What the model can't do.** For doctors, the name often does not say whether it is a GP or a specialist ("Dr. med. N. Rohn"). There the model is not much better than guessing, so we checked those doctors by hand.
 
+4. **A language model.** You can describe yourself in your own words ("I'm 72 and I don't drive") and a small LLM (Qwen 2.5, 1.5B parameters) turns it into a profile: walking speed and needs. After clicking on the map it can also explain the result in plain words, using only the numbers the map computed. It runs inside the browser with WebLLM (downloaded once, about 1 GB, needs WebGPU) or on a local Ollama server (`OLLAMA_ORIGINS=* ollama serve`). Code in `ai.js`.
+
 Walking distances are simple maths, no AI needed.
 
 ## Files
@@ -36,8 +38,10 @@ Walking distances are simple maths, no AI needed.
 
 ```
 index.html            the whole page
+ai.js                 the language model part (profile from text, explanations)
 data/places.js        the places used on the map (OSM + our labels)
 data/rules.js         profiles, speeds and needs
+data/busstops.js      bus stops from OpenStreetMap
 model/classifier.onnx our trained model
 model/model.json      class names and settings of the model
 model/features.js     turns a place name into the numbers the model reads
@@ -62,10 +66,9 @@ then open http://localhost:8000.
 
 ## Still to do
 
-- Bus stops: download `highway=bus_stop` from OpenStreetMap and add them to the data.
+- Bus stops: we only have them for central Aachen (`data/busstops.js`). Outside that area the map says "no data here".
 - Finish reviewing the 250 extra labels and train the model again.
 - Explain *why* something is missing, using the type of neighbourhood.
-- Let people describe themselves in their own words (local language model).
 
 ## Credits
 

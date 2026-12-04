@@ -31,6 +31,11 @@ td.r{text-align:right;white-space:nowrap;padding-left:8px}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
 .ex{display:inline-block;padding:6px 10px;margin:0 6px 6px 0;border:1px solid var(--line);border-radius:6px;background:#fff;font:inherit;font-size:13px;cursor:pointer}
 .leaflet-tooltip.poi{font-size:11px;padding:2px 5px}
+textarea{width:100%;min-height:70px;padding:8px;font:inherit;font-size:14px;border:1px solid var(--line);border-radius:6px;margin-bottom:8px;resize:vertical}
+.ai{border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:6px;background:#fafaf8}
+.ai select{font-size:13px;padding:6px}
+.aiout{font-size:14px;line-height:1.5;margin-top:8px}
+.tag{display:inline-block;font-size:11px;text-transform:uppercase;letter-spacing:.05em;background:#1d1d1d;color:#fff;border-radius:4px;padding:2px 6px;margin-left:6px;vertical-align:middle}
 .score{font-size:40px;font-weight:bold;margin:0}
 .bar{height:6px;background:var(--line);border-radius:3px;margin-top:4px}
 .bar i{display:block;height:6px;background:var(--ink);border-radius:3px}
@@ -51,6 +56,13 @@ footer{height:40px;padding:10px 24px;border-top:1px solid var(--line);font-size:
 <aside id="left">
 <h2>Who are you?</h2>
 <div id="profiles"></div>
+<div class="ai">
+<p class="small" style="margin:0 0 6px"><b>Or describe yourself</b><span class="tag">AI</span><br>A language model turns your words into a profile.</p>
+<textarea id="desc" placeholder="e.g. I'm 72, I don't drive and I see my doctor every month"></textarea>
+<select id="engine"><option value="webllm">Run in this browser (Qwen 2.5 · 1.5B)</option><option value="ollama">Ollama on this computer</option></select>
+<button class="go" id="makeProfile" style="margin-top:8px">Make my profile</button>
+<div id="aiStatus" class="small" style="margin-top:6px"></div>
+</div>
 <p class="small" id="speed"></p>
 <h2>Try an example</h2>
 <div id="examples"></div>
@@ -154,13 +166,13 @@ function showPoint(ll){
   const reach=RULES.minutes/60*prof.speed*1000/RULES.detour;
   pin=L.marker(ll).addTo(map);
   circle=L.circle(ll,{radius:RULES.minutes/60*prof.speed*1000/RULES.detour,color:'#1d1d1d',weight:1,dashArray:'4 4',fill:false}).addTo(map);
-  let rows='',ok=0,n=0,missing=[];
+  let rows='',ok=0,n=0,missing=[]; const facts=[];
   for(const need of prof.needs){
     if(noData(need,ll.lat,ll.lng)){rows+=`<tr><td>${NEED_NAMES[need]}</td><td class="r na">no data here</td></tr>`;continue;}
     n++; let best=null,bd=Infinity;
     for(const p of P) if(catsFor(need).includes(p.cat)){const d=Math.hypot(p.x-x,p.y-y);if(d<bd){bd=d;best=p;}
       if(d<=reach) L.circleMarker([p.la,p.lo],{radius:4,color:'#fff',weight:1,fillColor:COLOR[need],fillOpacity:.9}).bindTooltip(p.name,{className:'poi'}).addTo(poiLayer);}
-    const m=minutes(bd,prof.speed); const good=m<=RULES.minutes;
+    const m=minutes(bd,prof.speed); const good=m<=RULES.minutes; facts.push({need:NEED_NAMES[need],nearest:best?best.name:null,minutes:isFinite(m)?Math.round(m):null,within15:good});
     if(best) L.circleMarker([best.la,best.lo],{radius:8,color:'#1d1d1d',weight:2,fillColor:COLOR[need],fillOpacity:1}).bindTooltip(`${best.name} · ${Math.round(m)} min`,{permanent:true,direction:'right',className:'poi'}).addTo(poiLayer); if(good)ok++; else missing.push(NEED_NAMES[need].toLowerCase());
     rows+=`<tr><td><span class="dot" style="background:${COLOR[need]}"></span>${NEED_NAMES[need]}<br><span class="small">${best?best.name:''}</span></td><td class="r ${good?'ok':'miss'}">${isFinite(m)?Math.round(m)+' min':'–'}</td></tr>`;
   }
@@ -171,7 +183,10 @@ function showPoint(ll){
    <p class="score">${ok}/${n}</p><p class="small">needs within a 15-minute walk for: ${prof.name.toLowerCase()}</p>
    <table>${rows}</table>
    <p class="small" style="margin-top:10px">${missing.length?'<b>Missing:</b> '+missing.join(', ')+'.':'Everything this profile needs is within 15 minutes.'}</p>
-   <h2>Same place, other people</h2><table>${others}</table>`;
+   <h2>Same place, other people</h2><table>${others}</table>
+   <div class="ai" style="margin-top:16px"><button class="go" id="explain">Explain this place</button><span class="tag">AI</span><div id="explainOut" class="aiout"></div></div>`;
+  window.LAST={profile:prof.name,speed:prof.speed,score:`${ok}/${n}`,facts,missing};
+  document.getElementById('explain').onclick=()=>window.AI&&window.AI.explain();
 }
 map.on('click',e=>showPoint(e.latlng));
 document.getElementById('examples').innerHTML=EXAMPLES.map(([n],i)=>`<button class="ex" data-i="${i}">${n}</button>`).join('');
@@ -196,7 +211,10 @@ document.getElementById('classify').onclick=async()=>{
   }catch(e){console.error('model',e);out.textContent='The model could not load here. Open the page from GitHub Pages or a local server (see README).';}
 };
 
+// used by ai.js
+window.App={RULES,NEED_NAMES,addProfile(p){RULES.profiles.custom=p;current='custom';renderProfiles();drawHexes();if(pin)showPoint(pin.getLatLng());}};
 renderProfiles(); drawHexes();
 </script>
+<script type="module" src="ai.js"></script>
 </body>
 </html>
