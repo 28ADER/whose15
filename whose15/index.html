@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Whose 15 minutes? · Aachen</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11,24 +11,26 @@
 <link rel="stylesheet" href="lib/maplibre-gl.css">
 <style>
 :root{
-  --ink:#16131f; --soft:#5d5870; --line:rgba(22,19,31,.10); --card:rgba(255,255,255,.86);
-  --violet:#5b3df5; --tomato:#ff5a36; --sun:#ffc22e; --cyan:#00b4d8; --pink:#ff3d8b; --lime:#5fc93a;
-  --ease:cubic-bezier(.2,.8,.2,1);
+  --ink:#16131f; --soft:#4a4560; --line:rgba(22,19,31,.12); --card:rgba(255,255,255,.92);
+  --violet:#5b3df5; --tomato:#ff5a36; --sun:#ffc22e; --cyan:#00b4d8; --pink:#ff3d8b;
+  --good:#0e8a5a; --bad:#c9302c; --ease:cubic-bezier(.2,.8,.2,1);
 }
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;font-family:Archivo,Arial,sans-serif;font-stretch:112%;color:var(--ink);background:#f4f2fb}
+html,body{margin:0;height:100%;overflow:hidden;font-family:Archivo,Arial,sans-serif;font-stretch:108%;color:var(--ink);background:#f4f2fb}
 button,input,select,textarea{font-family:inherit;font-stretch:inherit}
 #map{position:fixed;inset:0;z-index:0}
-#map .leaflet-overlay-pane canvas{transition:opacity .6s var(--ease)}
-#map.fading .leaflet-overlay-pane canvas{opacity:0}
 .leaflet-control-attribution{font-size:10px;background:rgba(255,255,255,.7)!important}
 .leaflet-control-zoom{border:0!important;box-shadow:0 6px 20px rgba(22,19,31,.12)!important;border-radius:12px!important;overflow:hidden}
 .leaflet-control-zoom a{border:0!important}
+.langs{display:flex;gap:4px}
+.langs button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 9px;font-size:12px;font-weight:700;cursor:pointer;color:var(--soft)}
+.langs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 
 /* ---------- intro ---------- */
 #intro{position:fixed;inset:0;z-index:50;display:grid;place-items:center;transition:opacity .9s var(--ease),transform .9s var(--ease)}
 #intro.gone{opacity:0;transform:scale(1.04);pointer-events:none}
-.veil{position:absolute;inset:0;background:rgba(246,244,252,.62);backdrop-filter:blur(2px)}
+#intro .langs{position:absolute;top:16px;right:16px;z-index:2}
+.veil{position:absolute;inset:0;background:rgba(246,244,252,.66);backdrop-filter:blur(2px)}
 .blob{position:absolute;width:52vmax;height:52vmax;border-radius:50%;filter:blur(70px);opacity:.42;mix-blend-mode:multiply}
 .b1{background:var(--violet);left:-14vmax;top:-18vmax;animation:drift1 18s ease-in-out infinite alternate}
 .b2{background:var(--tomato);right:-16vmax;top:8vmax;animation:drift2 22s ease-in-out infinite alternate}
@@ -41,77 +43,131 @@ button,input,select,textarea{font-family:inherit;font-stretch:inherit}
 .hero>*{opacity:0;transform:translateY(18px);animation:up .9s var(--ease) forwards}
 .hero>*:nth-child(2){animation-delay:.12s}.hero>*:nth-child(3){animation-delay:.24s}.hero>*:nth-child(4){animation-delay:.36s}.hero>*:nth-child(5){animation-delay:.48s}
 @keyframes up{to{opacity:1;transform:none}}
-.eyebrow{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--soft);font-weight:600;margin:0 0 14px}
-h1{font-stretch:125%;font-weight:900;font-size:clamp(40px,7.2vw,88px);line-height:.92;letter-spacing:-.02em;margin:0}
+.eyebrow{font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--soft);font-weight:600;margin:0 0 14px}
+h1{font-stretch:125%;font-weight:900;font-size:clamp(38px,7vw,86px);line-height:.95;letter-spacing:-.02em;margin:0}
 h1 em{font-style:normal;background:linear-gradient(90deg,var(--violet),var(--pink),var(--tomato));-webkit-background-clip:text;background-clip:text;color:transparent}
-.sub{font-size:18px;line-height:1.45;color:var(--soft);margin:18px auto 30px;max-width:560px}
-.search{display:flex;align-items:center;gap:8px;background:#fff;border-radius:999px;padding:8px 8px 8px 24px;box-shadow:0 18px 50px rgba(64,40,160,.18),0 2px 6px rgba(22,19,31,.06);transition:box-shadow .3s var(--ease),transform .3s var(--ease)}
-.search:focus-within{box-shadow:0 22px 60px rgba(64,40,160,.28),0 0 0 3px rgba(91,61,245,.25);transform:translateY(-2px)}
+.sub{font-size:19px;line-height:1.45;color:var(--soft);margin:18px auto 28px;max-width:560px}
+.search{display:flex;align-items:center;gap:8px;background:#fff;border-radius:999px;padding:8px 8px 8px 24px;box-shadow:0 18px 50px rgba(64,40,160,.18),0 0 0 2px rgba(91,61,245,.18);transition:box-shadow .3s var(--ease),transform .3s var(--ease)}
+.search:focus-within{box-shadow:0 22px 60px rgba(64,40,160,.28),0 0 0 3px rgba(91,61,245,.35);transform:translateY(-2px)}
 .search input{flex:1;border:0;outline:0;font-size:18px;padding:12px 0;background:transparent;min-width:0}
-.go{border:0;border-radius:999px;background:var(--ink);color:#fff;font-weight:700;font-stretch:118%;padding:14px 22px;cursor:pointer;transition:transform .2s var(--ease),background .2s}
+.go{border:0;border-radius:999px;background:var(--ink);color:#fff;font-weight:700;padding:14px 22px;cursor:pointer;transition:transform .2s var(--ease),background .2s}
 .go:hover{transform:translateY(-1px);background:var(--violet)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:18px}
-.chip{border:1px solid var(--line);background:rgba(255,255,255,.75);border-radius:999px;padding:8px 14px;font-size:14px;cursor:pointer;transition:all .2s var(--ease)}
+.chip{border:1px solid var(--line);background:rgba(255,255,255,.85);border-radius:999px;padding:9px 14px;font-size:15px;cursor:pointer}
 .chip:hover{background:#fff;border-color:var(--violet);color:var(--violet)}
-.hint{font-size:13px;color:var(--soft);margin-top:16px;min-height:18px}
+.hint{font-size:15px;color:var(--soft);margin-top:16px;min-height:18px}
 .hint a{color:var(--ink);font-weight:600;cursor:pointer;text-decoration:underline}
 
 /* ---------- app ---------- */
-.card{position:fixed;z-index:10;background:var(--card);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.7);border-radius:22px;box-shadow:0 20px 50px rgba(40,30,90,.14);overflow:auto;opacity:0;transition:opacity .8s var(--ease),transform .8s var(--ease)}
-#left{top:16px;left:16px;bottom:16px;width:300px;padding:22px;transform:translateX(-24px)}
-#right{top:16px;right:16px;bottom:16px;width:360px;padding:22px;transform:translateX(24px)}
-body.app .card,body.app #left,body.app #right{opacity:1;transform:none}
-body.app #right{transition-delay:.12s}
-.brand{font-stretch:125%;font-weight:900;font-size:24px;line-height:.95;letter-spacing:-.01em;margin:0 0 4px}
+.card{position:fixed;z-index:10;background:var(--card);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.7);border-radius:22px;box-shadow:0 20px 50px rgba(40,30,90,.14);overflow:auto;opacity:0;transition:opacity .6s var(--ease),transform .6s var(--ease)}
+#left{top:16px;left:16px;bottom:16px;width:320px;padding:22px;transform:translateX(-24px)}
+#right{top:16px;right:16px;bottom:16px;width:370px;padding:22px;transform:translateX(24px)}
+body.app #left,body.app #right{opacity:1;transform:none}
+.brandrow{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.brand{font-stretch:125%;font-weight:900;font-size:24px;line-height:.95;letter-spacing:-.01em;margin:0 0 6px}
 .brand em{font-style:normal;color:var(--violet)}
-h2{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--soft);font-weight:700;margin:22px 0 10px}
-.small{font-size:13px;color:var(--soft);line-height:1.45}
+h2{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--soft);font-weight:700;margin:22px 0 10px}
+.small{font-size:14px;color:var(--soft);line-height:1.45}
 .profiles{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.prof{border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px;text-align:left;font-size:13px;font-weight:600;cursor:pointer;transition:all .2s var(--ease)}
+.prof{border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px;text-align:left;font-size:14px;font-weight:600;cursor:pointer}
 .prof:hover{border-color:var(--violet)}
 .prof.on{background:var(--ink);color:#fff;border-color:var(--ink)}
-.prof.custom{grid-column:1/-1;background:linear-gradient(90deg,var(--violet),var(--pink));color:#fff;border:0}
+.prof.custom{grid-column:1/-1}.prof.custom.on{background:linear-gradient(90deg,var(--violet),var(--pink));border:0}
 .mini{display:flex;gap:6px;margin-top:10px}
-.mini input{flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;padding:9px 10px;font-size:13px;background:#fff}
-.mini .go{padding:9px 12px;font-size:13px}
+.mini input{flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;padding:10px;font-size:14px;background:#fff}
+.mini .go{padding:10px 14px;font-size:14px}
+/* what the AI understood */
+.understood{margin-top:12px;border-radius:16px;padding:14px;background:linear-gradient(135deg,rgba(91,61,245,.09),rgba(255,61,139,.07))}
+.understood h3{margin:0 0 8px;font-size:14px;display:flex;align-items:center;gap:6px}
+.urow{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-top:1px solid rgba(22,19,31,.07);font-size:14px}
+.urow:first-of-type{border-top:0}
+.urow .k{font-weight:700}.urow .w{display:block;font-size:12.5px;color:var(--soft)}
+.urow .x{margin-left:auto;border:0;background:none;color:var(--soft);font-size:16px;cursor:pointer;padding:0 2px;line-height:1}
+.urow .x:hover{color:var(--bad)}
+.warn{background:#fff3f0;color:#9c2a1c;border-radius:12px;padding:10px;font-size:13.5px;margin-bottom:8px}
+.note{font-size:12.5px;color:var(--soft);margin-top:8px}
+.tag{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.12em;background:linear-gradient(90deg,var(--violet),var(--pink));color:#fff;border-radius:6px;padding:3px 7px;vertical-align:middle}
 .needs{display:flex;flex-wrap:wrap;gap:6px}
-.need{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:6px 10px;border-radius:999px;background:#fff;border:1px solid var(--line)}
-.need.pref{background:linear-gradient(90deg,rgba(91,61,245,.12),rgba(255,61,139,.12));border-color:transparent}.need.pref.no{background:#fff0ee;color:#b0301f}
-.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
-.legend{height:10px;border-radius:999px;background:linear-gradient(90deg,rgba(215,207,255,.35),#c2b6ff,#ab9bfb,#9b5cff,#ff3d8b);margin:6px 0 4px}
-.legend+div{display:flex;justify-content:space-between;font-size:11px;color:var(--soft)}
-.ex{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;font-size:12.5px;font-weight:600;cursor:pointer;margin:0 4px 6px 0;transition:all .2s var(--ease)}
+.need{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600;padding:6px 6px 6px 10px;border-radius:999px;background:#fff;border:1px solid var(--line)}
+.need button{border:0;background:none;color:var(--soft);cursor:pointer;font-size:14px;padding:0 3px}
+.need.pref{background:rgba(91,61,245,.10);border-color:transparent}.need.pref.no{background:#fff0ee;color:#9c2a1c}
+.letter{width:20px;height:20px;border-radius:6px;display:inline-grid;place-items:center;color:#fff;font-size:10px;font-weight:800;flex:none}
+select.add{width:auto;margin:0;padding:6px 8px;border-radius:999px;font-size:13px}
+.seg{display:flex;background:#ece9f7;border-radius:999px;padding:3px;margin:6px 0}
+.seg button{flex:1;border:0;background:none;border-radius:999px;padding:7px;font-size:13.5px;font-weight:700;cursor:pointer;color:var(--soft)}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 2px 6px rgba(22,19,31,.12)}
+input[type=range]{width:100%;accent-color:var(--violet)}
+.legend{height:10px;border-radius:999px;background:linear-gradient(90deg,rgba(220,214,255,.5),rgba(171,155,251,.75),rgba(124,77,255,.85));margin:6px 0 4px}
+.legend+div{display:flex;justify-content:space-between;font-size:12px;color:var(--soft)}
+.ex{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 13px;font-size:14px;font-weight:600;cursor:pointer}
 .ex:hover{border-color:var(--violet);color:var(--violet)}
-details{margin-top:8px}summary{font-size:12px;color:var(--soft);cursor:pointer}
-select{width:100%;margin-top:6px;border:1px solid var(--line);border-radius:10px;padding:7px;font-size:12px;background:#fff}
+details{margin-top:14px}summary{font-size:14px;font-weight:700;cursor:pointer}
+select{width:100%;margin-top:6px;border:1px solid var(--line);border-radius:10px;padding:8px;font-size:13px;background:#fff}
+.model input{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px;font-size:14px;margin-bottom:6px;background:#fff}
+table{width:100%;border-collapse:collapse;font-size:14px}td{padding:4px 0}td.r{text-align:right}
+/* results */
 .score{display:flex;align-items:baseline;gap:10px;margin:4px 0 2px}
-.score b{font-stretch:125%;font-weight:900;font-size:64px;line-height:1;letter-spacing:-.03em}
-.score span{font-size:13px;color:var(--soft)}
-.rows{margin-top:10px}
+.score b{font-stretch:125%;font-weight:900;font-size:60px;line-height:1;letter-spacing:-.03em}
+.score span{font-size:14px;color:var(--soft)}
 .row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);opacity:0;transform:translateY(8px);animation:up .5s var(--ease) forwards}
-.row .ic{width:30px;height:30px;border-radius:10px;flex:none;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:800}
-.row .t{flex:1;min-width:0}.row .t b{display:block;font-size:13.5px}.row .t small{display:block;font-size:12px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.row .m{font-weight:800;font-stretch:118%;font-size:14px}
-.ok{color:#14a06b}.miss{color:#e0403a}.na{color:var(--soft);font-weight:500!important}
-.missing{margin-top:12px;padding:12px;border-radius:14px;background:#fff3f0;color:#b0301f;font-size:13px}
-.missing.good{background:#ebfaf2;color:#0e7c52}
-.cmp{display:grid;grid-template-columns:1fr 110px 30px;gap:8px;align-items:center;font-size:13px;padding:5px 0}
-.bar{height:8px;border-radius:999px;background:#ece9f7;overflow:hidden}.bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--violet),var(--pink));transition:width .8s var(--ease)}
-.ai{margin-top:16px;border-radius:16px;padding:14px;background:linear-gradient(135deg,rgba(91,61,245,.08),rgba(255,61,139,.08))}
-.tag{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.12em;background:linear-gradient(90deg,var(--violet),var(--pink));color:#fff;border-radius:6px;padding:3px 7px;margin-left:6px;vertical-align:middle}
-.aiout{font-size:13.5px;line-height:1.5;margin-top:8px}
-.model input{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px;font-size:13px;margin-bottom:6px;background:#fff}
-table{width:100%;border-collapse:collapse;font-size:13px}td{padding:4px 0}td.r{text-align:right}
+.row .ic{width:32px;height:32px;border-radius:10px;flex:none;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:800}
+.row .t{flex:1;min-width:0}.row .t b{display:block;font-size:14.5px}.row .t small{display:block;font-size:13px;color:var(--soft)}
+.row .t i{display:block;font-style:normal;font-size:12px;color:var(--violet)}
+.row .m{font-weight:800;font-size:15px;white-space:nowrap}
+.ok{color:var(--good)}.miss{color:var(--bad)}.na{color:var(--soft);font-weight:500!important}
+.missing{margin-top:12px;padding:12px;border-radius:14px;background:#fff3f0;color:#9c2a1c;font-size:14px}
+.missing.good{background:#ebfaf2;color:#0b6e48}
+.cmp{display:grid;grid-template-columns:1fr 110px 36px;gap:8px;align-items:center;font-size:14.5px;padding:6px 0}
+.cmp.me{font-weight:800}
+.bar{height:10px;border-radius:999px;background:#ece9f7;overflow:hidden}.bar i{display:block;height:100%;border-radius:999px;background:var(--violet);transition:width .8s var(--ease)}
+.explain{margin-top:16px;border-radius:16px;padding:14px;background:#f4f2fb}
+.aiout{font-size:14.5px;line-height:1.5;margin-top:8px}
+.caveat{font-size:12.5px;color:var(--soft);margin-top:14px;line-height:1.45}
 .empty{padding:30px 6px;text-align:center}
 .empty b{display:block;font-stretch:125%;font-weight:900;font-size:22px;margin-bottom:6px}
 .pulse{width:14px;height:14px;border-radius:50%;background:var(--violet);margin:0 auto 14px;box-shadow:0 0 0 0 rgba(91,61,245,.5);animation:pulse 1.8s infinite}
 @keyframes pulse{to{box-shadow:0 0 0 18px rgba(91,61,245,0)}}
-.leaflet-tooltip.poi{font-family:Archivo,Arial;font-stretch:112%;font-size:11px;font-weight:600;padding:3px 7px;border-radius:8px;border:0;box-shadow:0 4px 12px rgba(22,19,31,.15)}
+.leaflet-tooltip.poi{font-family:Archivo,Arial;font-size:12px;font-weight:600;padding:3px 7px;border-radius:8px;border:0;box-shadow:0 4px 12px rgba(22,19,31,.15)}
+.mk{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:10px;font-weight:800;border:2px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.25)}
 .staricon{width:30px;height:30px;border-radius:50%;background:#16131f;color:#ffd34d;display:grid;place-items:center;font-size:16px;border:3px solid #fff;box-shadow:0 6px 16px rgba(0,0,0,.3)}
 .pinicon{width:22px;height:22px;border-radius:50%;background:var(--ink);border:4px solid #fff;box-shadow:0 0 0 6px rgba(91,61,245,.25),0 6px 14px rgba(0,0,0,.25)}
-.foot{position:fixed;z-index:9;left:50%;bottom:10px;transform:translateX(-50%);font-size:11px;color:var(--soft);background:rgba(255,255,255,.7);padding:4px 10px;border-radius:999px;opacity:0;transition:opacity .8s}
+/* address search */
+#addr{position:fixed;z-index:11;top:16px;left:50%;transform:translateX(-50%);width:min(380px,calc(100vw - 760px));opacity:0;pointer-events:none;transition:opacity .6s}
+body.app #addr{opacity:1;pointer-events:auto}
+#addr form{display:flex;background:#fff;border-radius:999px;box-shadow:0 10px 30px rgba(40,30,90,.16);padding:4px 4px 4px 16px}
+#addr input{flex:1;border:0;outline:0;font-size:15px;min-width:0;background:none}
+#addr button{border:0;background:var(--ink);color:#fff;border-radius:999px;width:36px;height:36px;cursor:pointer}
+#addrList{background:#fff;border-radius:14px;margin-top:6px;box-shadow:0 10px 30px rgba(40,30,90,.16);overflow:hidden}
+#addrList div{padding:10px 14px;font-size:14px;cursor:pointer;border-top:1px solid var(--line)}#addrList div:first-child{border-top:0}
+#addrList div:hover{background:#f4f2fb}
+#banner{position:fixed;z-index:30;left:50%;top:70px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:999px;padding:12px 16px 12px 20px;font-size:15px;display:none;align-items:center;gap:12px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+#banner button{border:0;background:#fff;color:var(--ink);border-radius:999px;padding:7px 12px;font-weight:700;cursor:pointer}
+body.picking #banner{display:flex}
+.foot{position:fixed;z-index:9;left:50%;bottom:10px;transform:translateX(-50%);font-size:11px;color:var(--soft);background:rgba(255,255,255,.75);padding:4px 10px;border-radius:999px;opacity:0;transition:opacity .8s;white-space:nowrap}
 body.app .foot{opacity:1}
-@media (max-width:900px){#left,#right{position:relative;inset:auto;width:auto;margin:10px}body{overflow:auto}body.app #map{position:relative;height:60vh}}
+#menuBtn,.handle,#closeLeft{display:none}
+
+/* ---------- phones: map full screen, profile as a drawer, results as a sheet over the map ---------- */
+@media (max-width:760px){
+  #left{inset:0 auto 0 0;width:min(92vw,360px);border-radius:0 22px 22px 0;transform:translateX(-105%);z-index:40}
+  body.app #left{transform:translateX(-105%)}
+  body.app.leftOpen #left{transform:none}
+  #right{top:auto;left:0;right:0;bottom:0;width:auto;height:48vh;border-radius:22px 22px 0 0;padding:8px 18px 18px;transform:translateY(105%)}
+  body.app.hasResult #right{transform:none}
+  body.app.hasResult.sheetFull #right{height:88vh}
+  body.app.picking #right,body.app.picking #left{transform:translateY(105%)}
+  #closeLeft{display:block;padding:6px 10px;font-size:13px}
+  .handle{display:block;width:100%;border:0;background:none;padding:6px 0 10px;cursor:pointer}
+  .handle span{display:block;width:44px;height:5px;border-radius:9px;background:#cfcadf;margin:0 auto}
+  #menuBtn{display:block;position:fixed;z-index:12;top:12px;left:12px;border:0;background:var(--ink);color:#fff;border-radius:999px;padding:11px 16px;font-weight:700;font-size:15px;box-shadow:0 8px 20px rgba(0,0,0,.2);opacity:0;pointer-events:none}
+  body.app #menuBtn{opacity:1;pointer-events:auto}
+  #addr{top:12px;left:auto;right:12px;transform:none;width:calc(100vw - 130px)}
+  .score b{font-size:46px}
+  .foot{display:none}
+  #banner{top:64px;width:calc(100vw - 24px);border-radius:16px;justify-content:space-between}
+  .leaflet-bottom.leaflet-right{bottom:calc(48vh + 8px)}
+  body:not(.hasResult) .leaflet-bottom.leaflet-right{bottom:0}
+}
 </style>
 </head>
 <body>
@@ -121,65 +177,74 @@ body.app .foot{opacity:1}
 <section id="intro">
   <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="blob b4"></div>
   <div class="veil"></div>
+  <div class="langs" data-langs></div>
   <div class="hero">
-    <p class="eyebrow">Aachen · a 15-minute city map</p>
-    <h1>Whose <em>15 minutes?</em></h1>
-    <p class="sub">Tell us who you are. We show what you can reach on foot in 15 minutes, and what is missing.</p>
+    <p class="eyebrow" data-t="eyebrow"></p>
+    <h1><span data-t="title1"></span> <em data-t="title2"></em></h1>
+    <p class="sub" data-t="sub"></p>
     <form class="search" id="introForm">
-      <input id="introText" autocomplete="off" placeholder="Describe yourself… e.g. I'm 72, I love swimming and I hate pizza">
-      <button class="go" type="submit">Show my city →</button>
+      <input id="introText" autocomplete="off" data-ph="placeholder">
+      <button class="go" type="submit" data-t="go"></button>
     </form>
     <div>
-      <div class="chips">
-        <button class="chip" type="button">I'm 72 and I don't drive</button>
-        <button class="chip" type="button">Student, I play tennis and I don't like Italian food</button>
-        <button class="chip" type="button">We have two kids and a baby</button>
-      </div>
-      <p class="hint" id="introHint">Or <a id="skip">just explore the map</a></p>
+      <div class="chips" id="chips"></div>
+      <p class="hint" id="introHint"></p>
     </div>
   </div>
 </section>
 
 <!-- app -->
-<aside id="left" class="card">
-  <p class="brand">Whose<br><em>15 minutes?</em></p>
-  <p class="small">Aachen · what is within a 15-minute walk, depending on who you are.</p>
+<button id="menuBtn" data-t="menu"></button>
+<div id="addr"><form id="addrForm"><input id="addrText" autocomplete="off" data-ph="searchPh"><button type="submit">→</button></form><div id="addrList"></div></div>
+<div id="banner"><span data-t="placeNow"></span><button id="bannerCancel" data-t="cancel"></button></div>
 
-  <h2>Who are you?</h2>
+<aside id="left" class="card">
+  <div class="brandrow"><p class="brand">Whose<br><em>15 minutes?</em></p><div class="langs" data-langs></div><button id="closeLeft" class="ex" data-t="close"></button></div>
+  <p class="small" data-t="tagline"></p>
+
+  <h2 data-t="whoAreYou"></h2>
   <div class="profiles" id="profiles"></div>
   <div class="mini">
-    <input id="desc" placeholder="Describe yourself…">
-    <button class="go" id="makeProfile">AI</button>
+    <input id="desc" data-ph="describe">
+    <button class="go" id="makeProfile" data-t="read"></button>
   </div>
   <p class="small" id="aiStatus" style="margin:6px 0 0"></p>
-  <details><summary>AI model</summary>
-    <select id="engine"><option value="fast">Fast · small language model (25 MB)</option><option value="webllm">Bigger AI · Qwen 2.5 LLM (slow first time)</option><option value="ollama">Ollama on this computer</option></select>
-  </details>
+  <div id="understood"></div>
 
-  <h2>Where do you go every day?</h2>
-  <div class="placebox"><button class="ex" id="placeBtn">📍 Add my place</button><p class="small" id="placeTxt" style="margin:6px 0 0"></p></div>
+  <h2 data-t="pace"></h2>
+  <div class="seg" id="mode"><button data-mode="walk" data-t="walk"></button><button data-mode="bike" data-t="bike"></button></div>
+  <input type="range" id="pace" min="2.5" max="6" step="0.5">
+  <p class="small" id="speed" style="margin-top:4px"></p>
 
-  <h2>What you need nearby</h2>
+  <h2 data-t="myPlace"></h2>
+  <div><button class="ex" id="placeBtn"></button><p class="small" id="placeTxt" style="margin:6px 0 0"></p></div>
+
+  <h2><span data-t="needsTitle"></span></h2>
   <div class="needs" id="needlist"></div>
-  <p class="small" id="speed" style="margin-top:10px"></p>
 
-  <h2>Map colour</h2>
-  <div class="legend"></div><div><span>little nearby</span><span>everything</span></div>
-  <p class="small" style="margin-top:8px">The stronger the colour cloud, the more of your needs are within 15 minutes.</p>
+  <h2 data-t="mapColour"></h2>
+  <div class="legend"></div><div><span data-t="fewNeeds"></span><span data-t="allNeeds"></span></div>
+  <p class="small" style="margin-top:8px" data-t="legendNote"></p>
+
+  <details id="aiBox"><summary><span data-t="howAI"></span> <span class="tag">AI</span></summary>
+    <p class="small" data-t="aiExplain"></p>
+    <select id="engine"><option value="fast" data-t="engineFast"></option><option value="webllm" data-t="engineWeb"></option><option value="ollama" data-t="engineOllama"></option></select>
+    <div class="model" style="margin-top:14px">
+      <b style="font-size:14px" data-t="tryModel"></b>
+      <p class="small" style="margin:4px 0 8px" data-t="tryHint"></p>
+      <input id="pname" data-ph="tryPh">
+      <input id="ptag" data-ph="tagPh">
+      <button class="go" id="classify" style="padding:9px 14px;font-size:14px" data-t="classify"></button>
+      <div id="pred" class="small" style="margin-top:10px"></div>
+    </div>
+  </details>
 </aside>
 
 <aside id="right" class="card">
-  <div id="result"><div class="empty"><div class="pulse"></div><b>Click on the map</b><span class="small">to see what is within 15 minutes of that point.</span></div></div>
-  <div class="ai model">
-    <b style="font-size:13px">Try our model</b><span class="tag">AI</span>
-    <p class="small" style="margin:6px 0 10px">Our classifier, trained on places we labelled by hand, guesses what a place is from its name.</p>
-    <input id="pname" placeholder="e.g. Hausarztpraxis Dr. Weber">
-    <input id="ptag" placeholder="OpenStreetMap tag (optional)">
-    <button class="go" id="classify" style="padding:9px 14px;font-size:13px">Classify</button>
-    <div id="pred" class="small" style="margin-top:10px"></div>
-  </div>
+  <button class="handle" id="handle" aria-label="expand"><span></span></button>
+  <div id="result"></div>
 </aside>
-<div class="foot">Data © OpenStreetMap contributors · OpenFreeMap · Student project, Intelligence From the Field, RWTH Aachen · Cafés and bars are not counted as culture</div>
+<div class="foot" data-t="foot"></div>
 
 <script src="lib/leaflet.js"></script>
 <script src="lib/maplibre-gl.js"></script>
@@ -189,64 +254,105 @@ body.app .foot{opacity:1}
 <script src="data/rules.js"></script>
 <script src="data/busstops.js"></script>
 <script src="model/features.js"></script>
+<script src="strings.js"></script>
+<script src="understand.js"></script>
 <script>
-const NEED_NAMES={mine:'My place',food:'Eating out',super:'Supermarket',pharm:'Pharmacy',uni:'University',sport:'Sport',culture:'Culture',bus:'Bus stop',school:'Nursery or school',park:'Park or playground',gp:'GP (family doctor)',gp_paed:'GP or paediatrician',paed:'Paediatrician'};
-const SHORT={mine:'★',food:'F',super:'S',pharm:'+',uni:'U',sport:'Sp',culture:'C',bus:'B',school:'K',park:'P',gp:'Dr',gp_paed:'Dr',paed:'Dr'};
+// ---------- language ----------
+let LANG=(()=>{try{const s=localStorage.getItem('whose15-lang');if(s&&STRINGS[s])return s;}catch(e){}const n=(navigator.language||'en').slice(0,2);return STRINGS[n]?n:'en';})();
+function t(k,v){let s=(STRINGS[LANG][k]??STRINGS.en[k]??k);if(v)for(const [a,b] of Object.entries(v))s=String(s).split('{'+a+'}').join(b);return s;}
+const kindName=k=>(STRINGS[LANG].kinds||{})[k]||(STRINGS.en.kinds||{})[k]||k;
+const needName=n=>STRINGS[LANG].needs[n]||STRINGS.en.needs[n]||n;
+const lc=s=>LANG==='de'?String(s):String(s).toLowerCase();
+const whoName=()=>current==='custom'?t('forYou'):lc(profName(current));
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function applyLang(){
+  document.documentElement.lang=LANG;
+  document.querySelectorAll('[data-t]').forEach(el=>{const v=t(el.dataset.t);if(typeof v==='string')el.innerHTML=v;});
+  document.querySelectorAll('[data-ph]').forEach(el=>el.placeholder=t(el.dataset.ph));
+  document.querySelectorAll('[data-langs]').forEach(el=>{el.innerHTML=['en','es','de'].map(l=>`<button class="${l===LANG?'on':''}" data-l="${l}">${l.toUpperCase()}</button>`).join('');
+    el.querySelectorAll('button').forEach(b=>b.onclick=()=>{LANG=b.dataset.l;try{localStorage.setItem('whose15-lang',LANG);}catch(e){}applyLang();});});
+  const chips=document.getElementById('chips');
+  if(chips){chips.innerHTML=t('chips').map(c=>`<button class="chip" type="button">${esc(c)}</button>`).join('');
+    chips.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{document.getElementById('introText').value=c.textContent;document.getElementById('introForm').requestSubmit();});}
+  const hint=document.getElementById('introHint'); if(hint){hint.innerHTML=t('explore');const sk=document.getElementById('skip');if(sk)sk.onclick=()=>{enterApp();goTo(50.7762,6.0838);};}
+  renderAll();
+}
+
+// ---------- data ----------
+const SHORT={mine:'★',food:'Fo',super:'S',pharm:'+',uni:'U',sport:'Sp',culture:'C',bus:'B',school:'K',park:'P',gp:'Dr',gp_paed:'Dr',paed:'Pd',bakery:'Ba',post:'Po'};
 const NEED_CATS={gp_paed:['gp','paed']};
 const catsFor=n=>NEED_CATS[n]||[n];
-const COLOR={mine:'#16131f',food:'#ff9500',super:'#ff5a36',pharm:'#00b884',uni:'#00b4d8',sport:'#2f6bff',culture:'#9b5cff',bus:'#64748b',school:'#f2c200',park:'#5fc93a',gp:'#ff3d8b',gp_paed:'#ff3d8b',paed:'#ff3d8b'};
+const COLOR={mine:'#16131f',food:'#d97706',super:'#e0442a',pharm:'#00936a',uni:'#0891b2',sport:'#2f6bff',culture:'#8b5cf6',bus:'#64748b',school:'#b48a00',park:'#3f9b2b',gp:'#db2777',gp_paed:'#db2777',paed:'#db2777',bakery:'#a16207',post:'#ca8a04'};
 const BUS=window.BUSSTOPS||[];
 const BUSBOX=BUS.length?{s:Math.min(...BUS.map(b=>b[0])),n:Math.max(...BUS.map(b=>b[0])),w:Math.min(...BUS.map(b=>b[1])),e:Math.max(...BUS.map(b=>b[1]))}:null;
 const busKnown=(la,lo)=>BUSBOX&&la>=BUSBOX.s&&la<=BUSBOX.n&&lo>=BUSBOX.w&&lo<=BUSBOX.e;
 const noData=(need,la,lo)=>need==='bus'&&!busKnown(la,lo);
-
 const CENTER=[50.7753,6.0839], RADIUS_M=5500, EDGE=175;
 const lat0=CENTER[0]*Math.PI/180, MX=111320*Math.cos(lat0), MY=110540;
 const toXY=(la,lo)=>[(lo-CENTER[1])*MX,(la-CENTER[0])*MY];
 const toLL=(x,y)=>[CENTER[0]+y/MY,CENTER[1]+x/MX];
-const P=window.PLACES.map(([la,lo,name,cat,hand,kind])=>{const [x,y]=toXY(la,lo);return{la,lo,name,cat,hand,x,y,kind:kind?kind.split(','):[]}})
+const SNACK=new Set(['cafe','ice cream']);
+const P=window.PLACES.map(([la,lo,name,cat,hand,kind,ai])=>{const [x,y]=toXY(la,lo);const k=kind?kind.split(','):[];
+    const [aiCat,aiP]=(ai||':').split(':');return{la,lo,name,cat,hand,x,y,kind:k,aiCat,aiP:+aiP||0,snack:cat==='food'&&k.length>0&&k.every(z=>SNACK.has(z))}})
   .concat(BUS.map(([la,lo,name])=>{const [x,y]=toXY(la,lo);return{la,lo,name,cat:'bus',hand:0,x,y,kind:[]}}));
+const ALLCATS=[...new Set(P.map(p=>p.cat))];
+const MODEL_CATS=new Set(['super','pharm','gp','paed','school','park','sport','culture','uni']);
+// minutes on foot or by bike. A place counts if its rounded time is 15 minutes or less,
+// so the list never shows "15 min" in red.
+const BIKE_KMH=15; let mode='walk';
+const eff=prof=>mode==='bike'?BIKE_KMH:prof.speed;
 const minutes=(d,speed)=>d*RULES.detour/(speed*1000/60);
-// ---------- personal preferences (from the AI): e.g. likes tennis, doesn't like Italian food ----------
+const within=m=>Math.round(m)<=RULES.minutes;
+
+// ---------- likes and dislikes ----------
 const SPORT_KINDS=['tennis','swimming','football','fitness','yoga','climbing','dance','martial arts','running','basketball','volleyball','horse riding','skate','cycling'];
 const FOOD_KINDS=['italian','turkish','asian','greek','indian','german','burger','mexican','arab','cafe','ice cream','vegan'];
 const KIND_OF={sport:SPORT_KINDS,food:FOOD_KINDS};
 function placeOK(p,need,prof){
-  const pr=prof.prefs; if(!pr||!KIND_OF[p.cat]) return true;
+  const pr=prof.prefs;
+  // "eating out" means a meal: a café or an ice-cream shop only counts if you said you like them
+  if(p.snack&&!(pr&&(pr.like||[]).some(k=>SNACK.has(k))))return false;
+  if(!pr||!KIND_OF[p.cat]) return true;
   if(p.kind.some(k=>(pr.dislike||[]).includes(k))) return false;
   const likes=(pr.like||[]).filter(k=>KIND_OF[p.cat].includes(k));
   return !likes.length||p.kind.some(k=>likes.includes(k));
 }
 const hasPrefs=(prof,need)=>prof.prefs&&KIND_OF[need]&&((prof.prefs.like||[]).some(k=>KIND_OF[need].includes(k))||(prof.prefs.dislike||[]).some(k=>KIND_OF[need].includes(k)));
-// ---------- "my place": a spot the person goes to every day (faculty, work, school) ----------
+
+// ---------- profiles (editable copies) ----------
+const PRESET=JSON.parse(JSON.stringify(RULES.profiles));
+const PROFILES=JSON.parse(JSON.stringify(RULES.profiles));
+let current='student';
+const profName=k=>k==='custom'?t('you'):(STRINGS[LANG].profiles[k]||PROFILES[k].name);
+
+// ---------- my place ----------
 let myPlace=null, pickingPlace=false;
 const needsOf=prof=>myPlace?[...prof.needs,'mine']:prof.needs;
 try{const s=JSON.parse(localStorage.getItem('whose15-myplace')||'null');if(s){const [x,y]=toXY(s.la,s.lo);myPlace={...s,x,y};}}catch(e){}
-function nearestDist(x,y,need,prof){let bd=Infinity;for(const p of P)if(p.cat===need&&placeOK(p,need,prof)){const d=Math.hypot(p.x-x,p.y-y);if(d<bd)bd=d;}return bd;}
+function nearest(x,y,need,prof){let best=null,bd=Infinity;for(const p of P)if(catsFor(need).includes(p.cat)&&placeOK(p,need,prof)){const d=Math.hypot(p.x-x,p.y-y);if(d<bd){bd=d;best=p;}}return [best,bd];}
 
 // ---------- map ----------
 const map=L.map('map',{preferCanvas:true,zoomControl:false}).setView(CENTER,13);
 L.control.zoom({position:'bottomright'}).addTo(map);
-// the hexagons are drawn by MapLibre on the graphics card (smooth zoom); Leaflet is only the fallback
 let glMap=null, glReady=false;
+const CLOUD_OPACITY=0.85;
 try{ const gl=L.maplibreGL({style:'https://tiles.openfreemap.org/styles/positron',attribution:'© OpenStreetMap contributors · OpenFreeMap'}).addTo(map);
   glMap=gl.getMaplibreMap();
   glMap.on('load',()=>{
     const firstLabel=(glMap.getStyle().layers.find(l=>l.type==='symbol')||{}).id;
-    // coverage as soft "clouds": a heatmap of the grid points, weighted by how many needs are close
     glMap.addSource('cover',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+    // one colour only, so the legend and the map always match
     glMap.addLayer({id:'cover-heat',type:'heatmap',source:'cover',paint:{
       'heatmap-weight':['get','w'],
       'heatmap-intensity':['interpolate',['linear'],['zoom'],11,1.4,16,0.9],
-      // the radius grows with the zoom, so a cloud always covers about the same metres
       'heatmap-radius':['interpolate',['exponential',2],['zoom'],10,7,18,1800],
-      'heatmap-color':['interpolate',['linear'],['heatmap-density'],0,'rgba(255,255,255,0)',0.15,'rgba(215,207,255,0.35)',0.4,'rgba(171,155,251,0.55)',0.7,'rgba(155,92,255,0.6)',1,'rgba(255,61,139,0.6)'],
+      'heatmap-color':['interpolate',['linear'],['heatmap-density'],0,'rgba(255,255,255,0)',0.2,'rgba(220,214,255,0.5)',0.55,'rgba(171,155,251,0.75)',1,'rgba(124,77,255,0.85)'],
       'heatmap-opacity':CLOUD_OPACITY,'heatmap-opacity-transition':{duration:400}}},firstLabel);
     glReady=true; layer.clearLayers(); drawHexes();
   });
 }catch(e){ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors'}).addTo(map); }
 
-// ---------- hexagons ----------
+// a grid of points; for each one we keep the distance to the nearest place of every category
 const hexes=[]; const W=Math.sqrt(3)*EDGE, H=1.5*EDGE;
 for(let r=-Math.ceil(RADIUS_M/H);r<=Math.ceil(RADIUS_M/H);r++)for(let q=-Math.ceil(RADIUS_M/W)-1;q<=Math.ceil(RADIUS_M/W)+1;q++){
   const x=q*W+(Math.abs(r)%2)*W/2, y=r*H; if(Math.hypot(x,y)>RADIUS_M)continue;
@@ -254,162 +360,246 @@ for(let r=-Math.ceil(RADIUS_M/H);r<=Math.ceil(RADIUS_M/H);r++)for(let q=-Math.ce
   const pts=[];for(let k=0;k<6;k++){const a=Math.PI/180*(60*k-30);pts.push(toLL(x+EDGE*Math.cos(a),y+EDGE*Math.sin(a)));}
   hexes.push({x,y,pts,la:hla,lo:hlo});
 }
-const ALLCATS=[...new Set(P.map(p=>p.cat))];
 for(const h of hexes){h.d={};for(const c of ALLCATS)h.d[c]=Infinity;}
-for(const p of P)for(const h of hexes){const d=Math.hypot(p.x-h.x,p.y-h.y);if(d<h.d[p.cat])h.d[p.cat]=d;}
-
+for(const p of P){if(p.snack)continue;for(const h of hexes){const d=Math.hypot(p.x-h.x,p.y-h.y);if(d<h.d[p.cat])h.d[p.cat]=d;}}
 const COLS=['#f7f6ff','#e9e5ff','#d7cfff','#c2b6ff','#ab9bfb'];
-const HEX_OPACITY=0.38, CLOUD_OPACITY=0.85;
 const layer=L.layerGroup().addTo(map);
 function share(dists,prof,la,lo,x,y){
-  const needs=needsOf(prof).filter(n=>!noData(n,la,lo)); let ok=0;
+  const needs=needsOf(prof).filter(n=>!noData(n,la,lo)); let ok=0; const sp=eff(prof);
   for(const n of needs){
-    if(n==='mine'){if(minutes(Math.hypot(x-myPlace.x,y-myPlace.y),prof.speed)<=RULES.minutes)ok++;continue;}const d=hasPrefs(prof,n)?nearestDist(x,y,n,prof):Math.min(...catsFor(n).map(c=>dists[c]??Infinity)); if(minutes(d,prof.speed)<=RULES.minutes)ok++;}
+    if(n==='mine'){if(within(minutes(Math.hypot(x-myPlace.x,y-myPlace.y),sp)))ok++;continue;}
+    const d=hasPrefs(prof,n)?nearest(x,y,n,prof)[1]:Math.min(...catsFor(n).map(c=>dists[c]??Infinity));
+    if(within(minutes(d,sp)))ok++;}
   return [ok,needs.length];
 }
-function hexColors(){
-  const prof=RULES.profiles[current];
-  return hexes.map(h=>{const [ok,n]=share(h.d,prof,h.la,h.lo,h.x,h.y);return COLS[Math.min(4,Math.floor(ok/n*4.999))];});
-}
+let drawTimer=null;
 function drawHexes(){
+  clearTimeout(drawTimer);
+  const prof=PROFILES[current];
   if(glReady){
-    // fade out, swap colours, fade in
     glMap.setPaintProperty('cover-heat','heatmap-opacity',0);
-    setTimeout(()=>{
-      const prof=RULES.profiles[current];
+    drawTimer=setTimeout(()=>{
       glMap.getSource('cover').setData({type:'FeatureCollection',features:hexes.map(h=>{const [ok,n]=share(h.d,prof,h.la,h.lo,h.x,h.y);
         return {type:'Feature',properties:{w:n?Math.pow(ok/n,1.6):0},geometry:{type:'Point',coordinates:[h.lo,h.la]}};})});
       glMap.setPaintProperty('cover-heat','heatmap-opacity',CLOUD_OPACITY);
     },350);
     return;
   }
-  const el=document.getElementById('map'); el.classList.add('fading');
-  setTimeout(()=>{
-    layer.clearLayers(); const cols=hexColors();
-    hexes.forEach((h,i)=>L.polygon(h.pts,{stroke:true,color:'#fff',weight:.4,fillColor:cols[i],fillOpacity:HEX_OPACITY}).addTo(layer));
-    requestAnimationFrame(()=>el.classList.remove('fading'));
-  },250);
+  drawTimer=setTimeout(()=>{
+    layer.clearLayers();
+    for(const h of hexes){const [ok,n]=share(h.d,prof,h.la,h.lo,h.x,h.y);L.polygon(h.pts,{stroke:true,color:'#fff',weight:.4,fillColor:COLS[Math.min(4,Math.floor(ok/n*4.999))],fillOpacity:.38}).addTo(layer);}
+  },150);
 }
 
-// ---------- profiles ----------
-let current='student', pin=null, circle=null; const poiLayer=L.layerGroup().addTo(map);
-map.createPane('pois'); map.getPane('pois').style.zIndex=610; const poiRenderer=L.canvas({pane:'pois'});
+// ---------- left panel ----------
 function renderProfiles(){
   const el=document.getElementById('profiles'); el.innerHTML='';
-  for(const [k,p] of Object.entries(RULES.profiles)){
-    const b=document.createElement('button');b.className='prof'+(k===current?' on':'')+(k==='custom'?' custom':'');b.textContent=p.name;
-    b.onclick=()=>{current=k;renderProfiles();drawHexes();if(pin)showPoint(pin.getLatLng());};el.appendChild(b);}
-  const p=RULES.profiles[current];
-  const r=Math.round(RULES.minutes/60*p.speed*1000/RULES.detour/10)*10;
-  document.getElementById('speed').textContent=`Walking at ${p.speed} km/h, 15 minutes is about ${r} m in a straight line.`;
-  document.getElementById('needlist').innerHTML=needsOf(p).map(n=>`<span class="need"><span class="dot" style="background:${COLOR[n]}"></span>${n==='mine'?'My place':NEED_NAMES[n]}</span>`).join('')
-    +(p.prefs&&(p.prefs.like||[]).length?`<span class="need pref">♥ ${p.prefs.like.join(', ')}</span>`:'')
-    +(p.prefs&&(p.prefs.dislike||[]).length?`<span class="need pref no">✕ ${p.prefs.dislike.join(', ')}</span>`:'');
+  for(const k of Object.keys(PROFILES)){
+    const b=document.createElement('button');b.className='prof'+(k===current?' on':'')+(k==='custom'?' custom':'');b.textContent=profName(k);
+    b.onclick=()=>{current=k;refresh();};el.appendChild(b);}
 }
+function whyText(w){
+  if(!w)return '';
+  switch(w.kind){
+    case 'everyone':return t('whyEveryone');
+    case 'words':return t('whyWords',{w:esc(w.words)});
+    case 'model':return t('whyModel',{part:esc(w.part),example:esc(w.example)});
+    case 'family':return t('whyFamily');
+    case 'default':return t('whyDefault');
+    case 'taste':return t('whyTaste');
+    case 'llm':return t('whyLLM');
+    case 'manual':return t('whyManual');
+  }return '';
+}
+function renderUnderstood(){
+  const el=document.getElementById('understood'); const p=PROFILES[current];
+  if(current!=='custom'||!p){el.innerHTML='';return;}
+  let h=`<div class="understood"><h3>${t('understoodTitle')} <span class="tag">AI</span></h3>`;
+  if(!p.understood)h+=`<div class="warn">${t('notUnderstood')}</div>`;
+  const paceWhy=p.paceWhy==='llm'?t('paceLLM'):p.paceWhy?t('paceBecause',{w:esc(p.paceWhy)}):t('paceNormal');
+  h+=`<div class="urow"><span class="letter" style="background:var(--ink)">🚶</span><span><span class="k">${p.speed} km/h</span><span class="w">${paceWhy}</span></span></div>`;
+  if(p.caring)h+=`<div class="note">${t('caring')}</div>`;
+  for(const n of p.needs)h+=`<div class="urow"><span class="letter" style="background:${COLOR[n]||'#888'}">${SHORT[n]||''}</span><span><span class="k">${esc(needName(n))}</span><span class="w">${whyText(p.why&&p.why[n])}</span></span>${n==='super'?'':`<button class="x" data-rm="${n}" title="${t('remove')}">✕</button>`}</div>`;
+  for(const k of p.prefs.like||[])h+=`<div class="urow"><span class="letter" style="background:var(--violet)">♥</span><span><span class="k">${t('likes')}: ${esc(kindName(k))}</span></span><button class="x" data-rml="${esc(k)}">✕</button></div>`;
+  for(const k of p.prefs.dislike||[])h+=`<div class="urow"><span class="letter" style="background:var(--bad)">✕</span><span><span class="k">${t('dislikes')}: ${esc(kindName(k))}</span></span><button class="x" data-rmd="${esc(k)}">✕</button></div>`;
+  if((p.unknown||[]).length)h+=`<div class="note">${t('noData',{list:p.unknown.map(esc).join(', ')})}</div>`;
+  h+=`<div class="note">${p.refining&&!p.refined?t('refining'):t('source_'+(['multi','en','llm'].includes(p.source)?p.source:'rules'))+(p.refined?' '+t('refined'):'')}</div></div>`;
+  el.innerHTML=h;
+  el.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{p.needs=p.needs.filter(n=>n!==b.dataset.rm);refresh();});
+  el.querySelectorAll('[data-rml]').forEach(b=>b.onclick=()=>{p.prefs.like=p.prefs.like.filter(k=>k!==b.dataset.rml);refresh();});
+  el.querySelectorAll('[data-rmd]').forEach(b=>b.onclick=()=>{p.prefs.dislike=p.prefs.dislike.filter(k=>k!==b.dataset.rmd);refresh();});
+}
+const ADDABLE=['super','pharm','gp','paed','school','park','sport','culture','uni','bus','food','bakery','post'].filter(n=>n==='bus'||ALLCATS.includes(n));
+function renderNeeds(){
+  const p=PROFILES[current];
+  const custom=current==='custom';
+  let h=needsOf(p).map(n=>`<span class="need"><span class="letter" style="background:${COLOR[n]||'#888'}">${SHORT[n]||''}</span>${esc(needName(n))}${n==='mine'||(custom)?'':`<button data-x="${n}" title="${t('remove')}">✕</button>`}</span>`).join('');
+  if(!custom){h+=(p.prefs&&(p.prefs.like||[]).length?`<span class="need pref">♥ ${p.prefs.like.map(k=>esc(kindName(k))).join(', ')}</span>`:'')+(p.prefs&&(p.prefs.dislike||[]).length?`<span class="need pref no">✕ ${p.prefs.dislike.map(k=>esc(kindName(k))).join(', ')}</span>`:'');}
+  const left=ADDABLE.filter(n=>!p.needs.includes(n)&&!(n==='gp'&&p.needs.includes('gp_paed')));
+  h+=`<select class="add" id="addNeed"><option value="">${t('addNeed')}</option>${left.map(n=>`<option value="${n}">${esc(needName(n))}</option>`).join('')}</select>`;
+  if(PRESET[current]&&JSON.stringify(PRESET[current])!==JSON.stringify(p))h+=`<button class="ex" id="resetProf" style="padding:5px 10px;font-size:12.5px">${t('reset')}</button>`;
+  const el=document.getElementById('needlist'); el.innerHTML=h;
+  el.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{p.needs=p.needs.filter(n=>n!==b.dataset.x);refresh();});
+  document.getElementById('addNeed').onchange=e=>{const v=e.target.value;if(!v)return;p.needs.push(v);if(p.why)p.why[v]={kind:'manual'};refresh();};
+  const r=document.getElementById('resetProf');if(r)r.onclick=()=>{PROFILES[current]=JSON.parse(JSON.stringify(PRESET[current]));refresh();};
+}
+function renderPace(){
+  const p=PROFILES[current];
+  document.querySelectorAll('#mode button').forEach(b=>b.classList.toggle('on',b.dataset.mode===mode));
+  const s=document.getElementById('pace'); s.value=p.speed; s.disabled=mode==='bike'; s.style.opacity=mode==='bike'?.4:1;
+  const sp=eff(p); const r=Math.round(RULES.minutes/60*sp*1000/RULES.detour/10)*10;
+  document.getElementById('speed').textContent=t('paceLine',{mode:t(mode),speed:String(sp).replace('.',LANG==='en'?'.':','),m:r});
+}
+document.getElementById('pace').oninput=e=>{PROFILES[current].speed=+e.target.value;if(PROFILES[current].custom)PROFILES[current].paceWhy='';renderPace();renderUnderstood();clearTimeout(window._pt);window._pt=setTimeout(()=>{drawHexes();if(pin)showPoint(pin.getLatLng(),true);},250);};
+document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;refresh();});
+function renderAll(){if(!document.getElementById('profiles'))return;renderProfiles();renderUnderstood();renderNeeds();renderPace();renderPlaceBox();if(pin)showPoint(pin.getLatLng(),true);else renderEmpty();}
+function refresh(){renderAll();drawHexes();}
 
-// ---------- click on the map ----------
+// ---------- tap on the map ----------
+let pin=null, circle=null; const poiLayer=L.layerGroup().addTo(map);
+map.createPane('pois'); map.getPane('pois').style.zIndex=610; const poiRenderer=L.canvas({pane:'pois'});
 const pinIcon=L.divIcon({className:'',html:'<div class="pinicon"></div>',iconSize:[22,22],iconAnchor:[11,11]});
-function showPoint(ll){
-  const prof=RULES.profiles[current]; const [x,y]=toXY(ll.lat,ll.lng);
-  if(pin)map.removeLayer(pin); if(circle)map.removeLayer(circle); poiLayer.clearLayers();
-  const reach=RULES.minutes/60*prof.speed*1000/RULES.detour;
-  circle=L.circle(ll,{radius:reach,color:'#5b3df5',weight:2,dashArray:'6 6',fillColor:'#5b3df5',fillOpacity:.06}).addTo(map);
-  pin=L.marker(ll,{icon:pinIcon}).addTo(map);
-  let rows='',ok=0,n=0,missing=[],k=0; const facts=[];
-  for(const need of needsOf(prof)){
-    const delay=`style="animation-delay:${(k++)*60}ms"`;
-    if(noData(need,ll.lat,ll.lng)){rows+=`<div class="row" ${delay}><div class="ic" style="background:${COLOR[need]}">${SHORT[need]}</div><div class="t"><b>${NEED_NAMES[need]}</b><small>no data for this area</small></div><div class="m na">–</div></div>`;continue;}
-    if(need==='mine'){n++;const m=minutes(Math.hypot(x-myPlace.x,y-myPlace.y),prof.speed),good=m<=RULES.minutes;if(good)ok++;else missing.push('your place');
-      facts.push({need:'My place',nearest:myPlace.name,minutes:Math.round(m),within15:good});
-      rows+=`<div class="row" ${delay}><div class="ic" style="background:${COLOR.mine}">★</div><div class="t"><b>My place</b><small>${myPlace.name}</small></div><div class="m ${good?'ok':'miss'}">${Math.round(m)} min</div></div>`;continue;}
-    n++; let best=null,bd=Infinity;
-    for(const p of P) if(catsFor(need).includes(p.cat)&&placeOK(p,need,prof)){const d=Math.hypot(p.x-x,p.y-y);if(d<bd){bd=d;best=p;}
-      if(d<=reach&&need!=='food') L.circleMarker([p.la,p.lo],{renderer:poiRenderer,pane:'pois',radius:4.5,color:'#fff',weight:1.2,fillColor:COLOR[need],fillOpacity:.95}).bindTooltip(p.name,{className:'poi'}).addTo(poiLayer);}
-    const m=minutes(bd,prof.speed); const good=m<=RULES.minutes;
-    facts.push({need:NEED_NAMES[need],nearest:best?best.name:null,minutes:isFinite(m)?Math.round(m):null,within15:good});
-    if(best) L.circleMarker([best.la,best.lo],{renderer:poiRenderer,pane:'pois',radius:9,color:'#fff',weight:3,fillColor:COLOR[need],fillOpacity:1}).bindTooltip(`${best.name} · ${Math.round(m)} min`,{permanent:true,direction:'right',offset:[10,0],className:'poi'}).addTo(poiLayer);
-    if(good)ok++; else missing.push(NEED_NAMES[need].toLowerCase());
-    rows+=`<div class="row" ${delay}><div class="ic" style="background:${COLOR[need]}">${SHORT[need]}</div><div class="t"><b>${NEED_NAMES[need]}</b><small>${best?best.name+(best.kind.length&&KIND_OF[best.cat]?' · '+best.kind.filter(k=>KIND_OF[best.cat].includes(k)).slice(0,2).join(', '):''):(hasPrefs(prof,need)?'nothing that matches your taste':'')}</small></div><div class="m ${good?'ok':'miss'}">${isFinite(m)?Math.round(m)+' min':'–'}</div></div>`;
-  }
-  const others=Object.entries(RULES.profiles).map(([k,p])=>{
-    const d={};for(const c of ALLCATS){d[c]=Infinity;}for(const q of P){const dd=Math.hypot(q.x-x,q.y-y);if(dd<d[q.cat])d[q.cat]=dd;}
-    const [a,b]=share(d,p,ll.lat,ll.lng,x,y);return `<div class="cmp"><span>${p.name}</span><div class="bar"><i style="width:0" data-w="${a/b*100}"></i></div><b>${a}/${b}</b></div>`;}).join('');
-  const col=ok===n?'#14a06b':ok/n>=.5?'#5b3df5':'#e0403a';
-  document.getElementById('result').innerHTML=`<h2 style="margin-top:0">This place</h2>
-   <div class="score"><b style="color:${col}">${ok}/${n}</b><span>needs within a 15-minute walk<br>for ${prof.name.toLowerCase()}</span></div>
-   <div class="rows">${rows}</div>
-   <div class="missing ${missing.length?'':'good'}">${missing.length?'<b>Missing:</b> '+missing.join(', ')+'.':'Everything this profile needs is within 15 minutes.'}</div>
-   <h2>Same place, other people</h2>${others}
-   <div class="ai"><button class="go" id="explain" style="padding:9px 14px;font-size:13px">Explain this place</button><span class="tag">AI</span><div id="explainOut" class="aiout"></div></div>`;
-  requestAnimationFrame(()=>document.querySelectorAll('.bar i').forEach(i=>i.style.width=i.dataset.w+'%'));
-  window.LAST={profile:prof.name,speed:prof.speed,score:`${ok}/${n}`,facts,missing};
-  document.getElementById('explain').onclick=()=>window.AI&&window.AI.explain();
+const wide=()=>window.innerWidth>760;
+function renderEmpty(){document.getElementById('result').innerHTML=`<div class="empty"><div class="pulse"></div><b>${t('clickMap')}</b><span class="small">${t('clickMapSub')}</span></div>`;}
+function aiLine(p){
+  if(!MODEL_CATS.has(p.cat))return '';
+  if(p.hand)return t('checkedByHand');
+  if(!p.aiCat||p.aiP<55)return t('modelUnsure');
+  return t('modelSays',{cat:lc(needName(p.aiCat)),p:p.aiP});
 }
-map.on('click',e=>{if(!document.body.classList.contains('app'))return; if(pickingPlace){setMyPlace(e.latlng);return;} showPoint(e.latlng);});
+function showPoint(ll,quiet){
+  const prof=PROFILES[current]; const sp=eff(prof); const [x,y]=toXY(ll.lat,ll.lng);
+  if(pin)map.removeLayer(pin); if(circle)map.removeLayer(circle); poiLayer.clearLayers();
+  const reach=RULES.minutes/60*sp*1000/RULES.detour;
+  circle=L.circle(ll,{radius:reach,color:'#5b3df5',weight:2,dashArray:'6 6',fillColor:'#5b3df5',fillOpacity:.05}).addTo(map);
+  pin=L.marker(ll,{icon:pinIcon}).addTo(map);
+  let rows='',ok=0,n=0,k=0; const missing=[],facts=[];
+  for(const need of needsOf(prof)){
+    const delay=quiet?'style="opacity:1;transform:none;animation:none"':`style="animation-delay:${(k++)*60}ms"`;
+    if(noData(need,ll.lat,ll.lng)){rows+=`<div class="row" ${delay}><div class="ic" style="background:${COLOR[need]}">${SHORT[need]}</div><div class="t"><b>${esc(needName(need))}</b><small>${t('noArea')}</small></div><div class="m na">–</div></div>`;continue;}
+    if(need==='mine'){n++;const m=minutes(Math.hypot(x-myPlace.x,y-myPlace.y),sp),good=within(m);if(good)ok++;else missing.push({name:needName('mine'),m});
+      facts.push({need:needName('mine'),nearest:myPlace.name,minutes:Math.round(m),within15:good});
+      rows+=`<div class="row" ${delay}><div class="ic" style="background:${COLOR.mine}">★</div><div class="t"><b>${esc(needName('mine'))}</b><small>${esc(myPlace.name)}</small></div><div class="m ${good?'ok':'miss'}">${good?'✓':'✕'} ${Math.round(m)} min</div></div>`;continue;}
+    n++; const [best,bd]=nearest(x,y,need,prof);
+    for(const p of P) if(catsFor(need).includes(p.cat)&&placeOK(p,need,prof)&&need!=='food'){const d=Math.hypot(p.x-x,p.y-y);if(d<=reach&&p!==best)L.circleMarker([p.la,p.lo],{renderer:poiRenderer,pane:'pois',radius:4.5,color:'#fff',weight:1.2,fillColor:COLOR[need],fillOpacity:.95}).bindTooltip(esc(p.name),{className:'poi'}).addTo(poiLayer);}
+    const m=minutes(bd,sp); const good=within(m);
+    facts.push({need:needName(need),nearest:best?best.name:null,minutes:isFinite(m)?Math.round(m):null,within15:good});
+    if(best){const mk=L.marker([best.la,best.lo],{pane:'pois',icon:L.divIcon({className:'',html:`<div class="mk" style="background:${COLOR[need]}">${SHORT[need]}</div>`,iconSize:[26,26],iconAnchor:[13,13]})})
+      .bindTooltip(`${esc(best.name)} · ${Math.round(m)} min`,{permanent:wide(),direction:'right',offset:[14,0],className:'poi'}).addTo(poiLayer);}
+    if(good)ok++; else missing.push({name:needName(need),m});
+    const liked=best&&KIND_OF[best.cat]?best.kind.filter(z=>KIND_OF[best.cat].includes(z)).slice(0,2):[];
+    const likedMine=liked.filter(z=>(prof.prefs&&prof.prefs.like||[]).includes(z));
+    rows+=`<div class="row" ${delay}><div class="ic" style="background:${COLOR[need]}">${SHORT[need]}</div><div class="t"><b>${esc(needName(need))}</b><small>${best?esc(best.name)+(liked.length?' · '+liked.map(kindName).join(', '):''):(hasPrefs(prof,need)?t('noMatch'):'')}</small>${likedMine.length?`<i>${t('likedTag',{k:likedMine.map(kindName).join(', ')})}</i>`:''}${best?`<i>${aiLine(best)}</i>`:''}</div><div class="m ${good?'ok':'miss'}">${isFinite(m)?(good?'✓ ':'✕ ')+Math.round(m)+' min':'–'}</div></div>`;
+  }
+  const d={};for(const c of ALLCATS)d[c]=Infinity;for(const q of P){if(q.snack)continue;const dd=Math.hypot(q.x-x,q.y-y);if(dd<d[q.cat])d[q.cat]=dd;}
+  const others=Object.entries(PROFILES).map(([key,p])=>{const [a,b]=share(d,p,ll.lat,ll.lng,x,y);
+    return `<div class="cmp ${key===current?'me':''}"><span>${esc(profName(key))}</span><div class="bar"><i style="width:0" data-w="${b?a/b*100:0}"></i></div><b>${a}/${b}</b></div>`;}).join('');
+  const col=ok===n?'var(--good)':ok/n>=.5?'var(--violet)':'var(--bad)';
+  document.getElementById('result').innerHTML=`<h2 style="margin-top:0">${t('thisPlace')}</h2>
+   <div class="score"><b style="color:${col}">${ok}/${n}</b><span>${t('scoreLine',{mode:mode==='bike'?t('rideWord'):t('walkWord'),who:esc(whoName())})}</span></div>
+   <div class="missing ${missing.length?'':'good'}">${missing.length?'<b>'+t('missing')+'</b> '+missing.map(z=>esc(lc(z.name))).join(', ')+'.':t('allGood')}</div>
+   <div class="rows">${rows}</div>
+   <h2>${t('sameOther')}</h2>${others}
+   <div class="explain"><button class="go" id="explain" style="padding:9px 14px;font-size:14px">${t('explainBtn')}</button><div id="explainOut" class="aiout"></div></div>
+   <p class="caveat">${t('caveat')}</p>`;
+  requestAnimationFrame(()=>document.querySelectorAll('.bar i').forEach(i=>i.style.width=i.dataset.w+'%'));
+  window.LAST={lang:LANG,profile:profName(current),speed_kmh:sp,mode,score:`${ok}/${n}`,facts,missing:missing.map(z=>z.name)};
+  document.getElementById('explain').onclick=()=>explain(ok,n,facts,missing);
+  document.body.classList.add('hasResult');
+}
+// a plain summary from the numbers; with the bigger AI a language model writes it instead
+function explain(ok,n,facts,missing){
+  const out=document.getElementById('explainOut');
+  if(window.AI&&window.AI.hasLLM()){window.AI.explain(out,window.LAST);return;}
+  const who=whoName();
+  const close=facts.filter(f=>f.within15&&f.nearest).sort((a,b)=>a.minutes-b.minutes).slice(0,3).map(f=>`${lc(f.need)} (${f.nearest}, ${f.minutes} min)`);
+  let s=t('sumIntro',{who,ok,n})+' ';
+  if(close.length)s+=t('sumClose',{list:close.join(', ')})+' ';
+  if(missing.length){const mins=Math.round(Math.min(...missing.map(z=>z.m).filter(isFinite)));s+=t('sumMiss',{list:missing.map(z=>lc(z.name)).join(', '),min:mins});}
+  else s+=t(mode==='bike'?'sumAllBike':'sumAll');
+  out.innerHTML=esc(s)+`<p class="note">${t('explainRule')}</p>`;
+}
+map.on('click',e=>{if(!document.body.classList.contains('app'))return; if(pickingPlace){setMyPlace(e.latlng);return;} document.body.classList.remove('leftOpen'); showPoint(e.latlng);});
+
+// ---------- my place ----------
 const starIcon=L.divIcon({className:'',html:'<div class="staricon">★</div>',iconSize:[30,30],iconAnchor:[15,15]});
 let starMarker=null;
-function nameNear(ll){const [x,y]=toXY(ll.lat,ll.lng);let b=null,bd=120;for(const p of P){if(p.cat==='bus')continue;const d=Math.hypot(p.x-x,p.y-y);if(d<bd){bd=d;b=p;}}return b?b.name:'Your place';}
-function drawStar(){if(starMarker)map.removeLayer(starMarker);starMarker=myPlace?L.marker([myPlace.la,myPlace.lo],{icon:starIcon}).bindTooltip('My place · '+myPlace.name,{className:'poi',direction:'top',offset:[0,-14]}).addTo(map):null;}
+function nameNear(ll){const [x,y]=toXY(ll.lat,ll.lng);let b=null,bd=120;for(const p of P){if(p.cat==='bus')continue;const d=Math.hypot(p.x-x,p.y-y);if(d<bd){bd=d;b=p;}}return b?b.name:t('yourPlace');}
+function drawStar(){if(starMarker)map.removeLayer(starMarker);starMarker=myPlace?L.marker([myPlace.la,myPlace.lo],{icon:starIcon}).bindTooltip(esc(needName('mine')+' · '+myPlace.name),{className:'poi',direction:'top',offset:[0,-14]}).addTo(map):null;}
+function setPicking(on){pickingPlace=on;document.body.classList.toggle('picking',on);document.getElementById('map').style.cursor=on?'crosshair':'';if(on)document.body.classList.remove('leftOpen');renderPlaceBox();}
 function setMyPlace(ll){
-  pickingPlace=false; document.getElementById('map').style.cursor='';
+  setPicking(false);
   const [x,y]=toXY(ll.lat,ll.lng); myPlace={la:ll.lat,lo:ll.lng,x,y,name:nameNear(ll)};
   try{localStorage.setItem('whose15-myplace',JSON.stringify({la:ll.lat,lo:ll.lng,name:myPlace.name}));}catch(e){}
-  drawStar(); renderPlaceBox(); renderProfiles(); drawHexes(); if(pin)showPoint(pin.getLatLng());
+  drawStar(); refresh();
 }
 function renderPlaceBox(){
-  const b=document.getElementById('placeBtn'), t=document.getElementById('placeTxt');
-  if(pickingPlace){b.textContent='Cancel';t.textContent='Now click on the map where you go every day.';return;}
-  b.textContent=myPlace?'Remove':'📍 Add my place';
-  t.textContent=myPlace?'★ '+myPlace.name+' counts as one of your needs.':'Your faculty, work or your child\'s school: the map adds it to your needs.';
+  const b=document.getElementById('placeBtn'), tx=document.getElementById('placeTxt');
+  if(pickingPlace){b.textContent=t('cancel');tx.textContent=t('placeNow');return;}
+  b.textContent=myPlace?t('remove'):t('addPlace');
+  tx.textContent=myPlace?t('placeSet',{name:myPlace.name}):t('placeHint');
 }
 document.getElementById('placeBtn').onclick=()=>{
-  if(pickingPlace){pickingPlace=false;document.getElementById('map').style.cursor='';renderPlaceBox();return;}
-  if(myPlace){myPlace=null;try{localStorage.removeItem('whose15-myplace');}catch(e){}drawStar();renderPlaceBox();renderProfiles();drawHexes();if(pin)showPoint(pin.getLatLng());return;}
-  pickingPlace=true;document.getElementById('map').style.cursor='crosshair';renderPlaceBox();
+  if(pickingPlace){setPicking(false);return;}
+  if(myPlace){myPlace=null;try{localStorage.removeItem('whose15-myplace');}catch(e){}drawStar();refresh();return;}
+  setPicking(true);
 };
+document.getElementById('bannerCancel').onclick=()=>setPicking(false);
 const goTo=(la,lo)=>{map.flyTo([la,lo],15,{duration:1.2});setTimeout(()=>showPoint(L.latLng(la,lo)),900);};
+
+// ---------- address search (OpenStreetMap Nominatim, only inside Aachen) ----------
+document.getElementById('addrForm').onsubmit=async e=>{
+  e.preventDefault(); const q=document.getElementById('addrText').value.trim(); const list=document.getElementById('addrList');
+  if(!q){list.innerHTML='';return;}
+  try{
+    const r=await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&bounded=1&viewbox=5.97,50.86,6.21,50.69&accept-language=${LANG}&q=${encodeURIComponent(q)}`);
+    const js=await r.json();
+    list.innerHTML=js.length?js.map((a,i)=>`<div data-i="${i}">${esc(a.display_name.split(',').slice(0,3).join(','))}</div>`).join(''):`<div>${t('noAddress')}</div>`;
+    list.querySelectorAll('[data-i]').forEach(d=>d.onclick=()=>{const a=js[+d.dataset.i];list.innerHTML='';goTo(+a.lat,+a.lon);});
+  }catch(err){list.innerHTML=`<div>${t('noAddress')}</div>`;}
+};
+
+// ---------- phones ----------
+document.getElementById('closeLeft').onclick=()=>document.body.classList.remove('leftOpen');
+document.getElementById('menuBtn').onclick=()=>document.body.classList.toggle('leftOpen');
+document.getElementById('handle').onclick=()=>document.body.classList.toggle('sheetFull');
 
 // ---------- our classifier in the browser ----------
 let session=null, meta=null;
-async function loadModel(){
-  ort.env.wasm.numThreads=1;
-  meta=await (await fetch('model/model.json')).json();
-  session=await ort.InferenceSession.create('model/classifier.onnx');
-}
+async function loadModel(){ort.env.wasm.numThreads=1;meta=await (await fetch('model/model.json')).json();session=await ort.InferenceSession.create('model/classifier.onnx');}
+const CLASS_KEY={'Cultura y ocio':'culture','Deporte':'sport','Farmacia':'pharm','Guardería o colegio':'school','Médico de cabecera':'gp','No sirve':'none','Otro médico o salud':'health','Parque o zona de juegos':'park','Pediatra':'paed','Supermercado':'super','Universidad':'uni'};
 document.getElementById('classify').onclick=async()=>{
   const out=document.getElementById('pred'); const name=document.getElementById('pname').value.trim();
-  if(!name){out.textContent='Type a name first.';return;}
+  if(!name){out.textContent=t('typeName');return;}
   try{
-    if(!session){out.textContent='Loading model…';await loadModel();}
+    if(!session){out.textContent=t('loadingClassifier');await loadModel();}
     const x=placeFeatures(name,document.getElementById('ptag').value.trim(),'',meta.dim);
     const r=await session.run({x:new ort.Tensor('float32',x,[1,meta.dim])});
     const pr=Array.from(r.probabilities.data).map((v,i)=>[meta.classes[i],v]).sort((a,b)=>b[1]-a[1]).slice(0,3);
-    out.innerHTML='<table>'+pr.map(([c,v],i)=>`<tr><td>${i?c:'<b>'+c+'</b>'}</td><td class="r">${Math.round(v*100)} %</td></tr>`).join('')+'</table><p class="small">Categories are in Spanish, as we labelled them.</p>';
-  }catch(e){console.error('model',e);out.textContent='The model could not load here. Open the page from GitHub Pages or a local server (see README).';}
+    out.innerHTML='<table>'+pr.map(([c,v],i)=>{const nm=esc(needName(CLASS_KEY[c]||c));return `<tr><td>${i?nm:'<b>'+nm+'</b>'}</td><td class="r">${Math.round(v*100)} %</td></tr>`;}).join('')+'</table>';
+  }catch(e){console.error('model',e);out.textContent=t('modelFail');}
 };
 
 // ---------- intro ----------
 function enterApp(){
   document.getElementById('intro').classList.add('gone');
   document.body.classList.add('app');
-  setTimeout(()=>document.getElementById('intro').remove(),1000);
+  setTimeout(()=>{const i=document.getElementById('intro');if(i)i.remove();},1000);
 }
-document.getElementById('skip').onclick=()=>{enterApp();goTo(50.7762,6.0838);};
-document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{document.getElementById('introText').value=c.textContent;document.getElementById('introForm').requestSubmit();});
 document.getElementById('introForm').onsubmit=async(e)=>{
   e.preventDefault();
   const text=document.getElementById('introText').value.trim();
   const hint=document.getElementById('introHint');
   if(!text){document.getElementById('introText').focus();return;}
-  if(!window.AI){hint.textContent='The AI is still loading, one moment…';return;}
-  hint.textContent='Reading who you are…';
-  const ok=await window.AI.makeProfile(text,(t)=>hint.textContent=t);
+  if(!window.AI){hint.textContent=t('aiLoading');return;}
+  hint.textContent=t('reading');
+  const ok=await window.AI.makeProfile(text,(s)=>{if(s)hint.textContent=s;});
   if(ok){document.getElementById('desc').value=text;enterApp();goTo(50.7762,6.0838);}
 };
 
 // used by ai.js
-window.App={RULES,NEED_NAMES,SPORT_KINDS,FOOD_KINDS,addProfile(p){RULES.profiles.custom=p;current='custom';renderProfiles();drawHexes();if(pin)showPoint(pin.getLatLng());}};
-renderProfiles(); renderPlaceBox(); drawStar(); drawHexes();
+window.App={t,SPORT_KINDS,FOOD_KINDS,addProfile(p){p.name='You';PROFILES.custom=p;current='custom';refresh();}};
+applyLang(); drawStar(); drawHexes();
 </script>
 <script type="module" src="ai.js"></script>
 </body>
