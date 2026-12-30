@@ -172,6 +172,14 @@ body.app .foot{opacity:1}
   body:not(.hasResult) .leaflet-bottom.leaflet-right{bottom:0}
 }
 .via{display:block;font-style:normal;color:var(--accent);font-size:11.5px;margin-top:2px}
+.go.best{width:100%;margin-top:14px;background:var(--accent);text-align:left}
+.go.best:hover{background:var(--ink)}
+.bar-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #e4dfd4;cursor:pointer}
+.bar-row:hover b{text-decoration:underline}
+.bar-row .n{font-family:"Instrument Serif",serif;font-size:26px;width:26px;color:var(--accent)}
+.bar-row .t{flex:1}.bar-row .t small{display:block;color:#6b665c;font-size:12.5px}
+.bar-row .p{font-weight:600}
+.barlabel{background:var(--accent);color:#fff;font:600 12px "DM Sans",Arial;padding:3px 7px;white-space:nowrap;transform:translate(-50%,-50%);display:inline-block}
 </style>
 </head>
 <body>
@@ -223,6 +231,7 @@ body.app .foot{opacity:1}
 
   <h2><span data-t="needsTitle"></span></h2>
   <div class="needs" id="needlist"></div>
+  <button class="go best" id="bestBtn" data-t="bestBtn"></button>
 
   <h2 data-t="mapColour"></h2>
   <div class="legend"></div><div><span data-t="fewNeeds"></span><span data-t="allNeeds"></span></div>
@@ -252,13 +261,15 @@ body.app .foot{opacity:1}
 <script src="lib/maplibre-gl.js"></script>
 <script src="lib/leaflet-maplibre-gl.js"></script>
 <script src="lib/ort.min.js"></script>
-<script src="data/places.js?v=7"></script>
-<script src="data/rules.js?v=7"></script>
-<script src="data/busstops.js?v=7"></script>
-<script src="data/transit.js?v=7"></script>
-<script src="model/features.js?v=7"></script>
-<script src="strings.js?v=7"></script>
-<script src="understand.js?v=7"></script>
+<script src="data/places.js?v=8"></script>
+<script src="data/rules.js?v=8"></script>
+<script src="data/busstops.js?v=8"></script>
+<script src="data/transit.js?v=8"></script>
+<script src="data/barrios.js?v=8"></script>
+<script src="data/green.js?v=8"></script>
+<script src="model/features.js?v=8"></script>
+<script src="strings.js?v=8"></script>
+<script src="understand.js?v=8"></script>
 <script>
 // ---------- language ----------
 // the page is in English and Spanish (German sentences are still understood by the word rules)
@@ -401,6 +412,66 @@ function reachTime(d,need,prof,sp,stops){
   return b&&b.m<m?{m:b.m,via:b}:{m,via:null};
 }
 
+// ---------- neighbourhoods (names from OpenStreetMap; each point takes the nearest name) ----------
+const BAR=(window.BARRIOS||[]).map(([la,lo,name])=>{const [x,y]=toXY(la,lo);return{la,lo,name,x,y};});
+const barrioAt=(x,y)=>{let b=null,bd=Infinity;for(const q of BAR){const d=Math.hypot(q.x-x,q.y-y);if(d<bd){bd=d;b=q;}}return b;};
+for(const h of hexes)h.bar=barrioAt(h.x,h.y);
+// what a place feels like: green around it (forest, meadows, big parks) and how lively it is (cafés, restaurants, culture within 400 m)
+const GREEN=window.GREEN||'';
+if(GREEN.length===hexes.length*2)hexes.forEach((h,i)=>h.green=+GREEN.substr(i*2,2)/20); else hexes.forEach(h=>h.green=0);
+for(const h of hexes){let n=0;for(const p of P)if((p.cat==='food'||p.cat==='culture')&&Math.abs(p.x-h.x)<400&&Math.abs(p.y-h.y)<400&&Math.hypot(p.x-h.x,p.y-h.y)<=400)n++;h.busyN=n;}
+{const v=hexes.map(h=>h.busyN).sort((a,b)=>a-b),top=v[Math.floor(v.length*0.95)]||1;for(const h of hexes)h.busy=Math.min(1,h.busyN/top);}
+// the kind of place someone likes, read from their own words (English, Spanish, German)
+const VIBES={
+  nature:/\b(naturaleza|bosques?|campo|monte|montañas?|verdes?|senderismo|hiking|nature|forests?|woods|countryside|green|wald|natur|wandern\w*|grüne?)\b/i,
+  quiet:/\b(tranquil\w*|silencio\w*|calma|quiet\w*|calm|peace\w*|ruhig\w*|ruhe|stille?)\b/i,
+  lively:/\b(ambiente|marcha|fiesta|bares|copas|vida nocturna|nightlife|lively|party|parties|bars|pubs?|ausgehen|kneipen?|feiern)\b/i};
+const vibesOf=()=>{if(current!=='custom')return[];const txt=(document.getElementById('desc')||{}).value||'';return Object.keys(VIBES).filter(k=>VIBES[k].test(txt));};
+const vibeScore=(h,v)=>v.map(k=>k==='nature'?h.green:k==='quiet'?1-h.busy:h.busy).reduce((a,b)=>a+b,0)/v.length;
+
+// ---------- where would I live best? ----------
+// every need counts once; what the person said themselves (or added by hand) counts double.
+// Closer is a bit better than "just within 15 minutes"; a little over 15 still counts a little.
+const OWN=new Set(['words','model','taste','llm','manual']);
+const weightOf=(prof,n)=>n==='mine'?2:(prof.why&&prof.why[n]&&OWN.has(prof.why[n].kind))?2:1;
+function personal(h,prof,sp){
+  let s=0,cov=0,W=0;
+  for(const n of needsOf(prof)){ if(noData(n,h.la,h.lo))continue; const w=weightOf(prof,n);
+    const d=n==='mine'?Math.hypot(h.x-myPlace.x,h.y-myPlace.y):hasPrefs(prof,n)?nearest(h.x,h.y,n,prof)[1]:Math.min(...catsFor(n).map(c=>h.d[c]??Infinity));
+    const m=reachTime(d,n,prof,sp,h.st).m, ok=within(m);
+    s+=w*(ok?1-0.3*Math.min(m,15)/15:Math.max(0,1-(m-15)/10)*0.5); cov+=ok?w:0; W+=w;}
+  return W?[s/W,cov/W]:[0,0];
+}
+const bestLayer=L.layerGroup().addTo(map);
+function showBest(){
+  const prof=PROFILES[current], sp=eff(prof);
+  bestLayer.clearLayers(); poiLayer.clearLayers(); if(pin){map.removeLayer(pin);pin=null;} if(circle){map.removeLayer(circle);circle=null;}
+  const vibes=vibesOf();
+  for(const h of hexes){[h.ps,h.pc]=personal(h,prof,sp); if(vibes.length)h.ps=0.65*h.ps+0.35*vibeScore(h,vibes);}
+  // the zone: the best 12 % of the city for this person
+  const sorted=hexes.map(h=>h.ps).sort((a,b)=>b-a), cut=sorted[Math.floor(sorted.length*0.12)];
+  const top=hexes.filter(h=>h.ps>=cut&&h.ps>0);
+  const edges=new Map(), key=p=>p[0].toFixed(5)+','+p[1].toFixed(5);
+  for(const h of top){for(let i=0;i<6;i++){const a=h.pts[i],b=h.pts[(i+1)%6],k=[key(a),key(b)].sort().join('|');edges.set(k,edges.has(k)?null:[a,b]);}
+    L.polygon(h.pts,{stroke:false,fillColor:'#1f3a5f',fillOpacity:.16,interactive:false}).addTo(bestLayer);}
+  for(const e of edges.values())if(e)L.polyline(e,{color:'#1f3a5f',weight:2.5,interactive:false}).addTo(bestLayer);
+  // rank neighbourhoods by their average for this person
+  const by=new Map();
+  for(const h of hexes){const g=by.get(h.bar)||{bar:h.bar,s:0,c:0,gr:0,bu:0,n:0,best:null};g.s+=h.ps;g.c+=h.pc;g.gr+=h.green;g.bu+=h.busy;g.n++;if(!g.best||h.ps>g.best.ps)g.best=h;by.set(h.bar,g);}
+  const ranked=[...by.values()].filter(g=>g.n>=3).map(g=>({...g,s:g.s/g.n,c:g.c/g.n,gr:g.gr/g.n,bu:g.bu/g.n})).sort((a,b)=>b.s-a.s).slice(0,5);
+  const extra=g=>(vibes.includes('nature')?' · '+t('greenAround',{p:Math.round(g.gr*100)}):'')+(vibes.includes('quiet')||vibes.includes('lively')?' · '+t(g.bu<0.25?'busyLow':g.bu<0.55?'busyMid':'busyHigh'):'');
+  ranked.slice(0,wide()?3:1).forEach((g,i)=>L.marker([g.best.la,g.best.lo],{icon:L.divIcon({className:'',html:`<span class="barlabel">${i+1} · ${esc(g.bar.name)}</span>`,iconSize:[0,0]}),interactive:false}).addTo(bestLayer));
+  const own=needsOf(prof).filter(n=>weightOf(prof,n)===2).map(n=>lc(needName(n)));
+  document.getElementById('result').innerHTML=`<h2 style="margin-top:0">${t('bestTitle')}</h2>
+   <p>${t(own.length?'bestIntro':'bestIntro0',{who:esc(whoName()),list:esc(own.join(', '))})}${vibes.length?' '+t('bestVibe',{list:vibes.map(v=>t('vibe_'+v)).join('; ')}):''}</p>
+   ${ranked.map((g,i)=>`<div class="bar-row" data-i="${i}"><span class="n">${i+1}</span><div class="t"><b>${esc(g.bar.name)}</b><small>${t('bestRow',{p:Math.round(g.c*100)})}${extra(g)}</small></div><span class="p">${t('bestSee')} →</span></div>`).join('')}
+   <p class="caveat">${t('bestHow',{n:hexes.length})}</p>`;
+  document.querySelectorAll('.bar-row').forEach(r=>r.onclick=()=>{const h=ranked[+r.dataset.i].best;goTo(h.la,h.lo);});
+  const ll=top.map(h=>[h.la,h.lo]); if(ll.length)map.flyToBounds(L.latLngBounds(ll).pad(0.15),wide()?{duration:1,paddingTopLeft:[340,60],paddingBottomRight:[380,20]}:{duration:1,paddingTopLeft:[10,70],paddingBottomRight:[10,Math.round(window.innerHeight*0.55)]});
+  document.body.classList.remove('leftOpen'); document.body.classList.add('hasResult');
+}
+document.getElementById('bestBtn').onclick=showBest;
+
 const COLS=['#fbf9f4','#e7ebf0','#d0d9e4','#b5c3d4','#97aac1'];
 const layer=L.layerGroup().addTo(map);
 function share(dists,prof,la,lo,x,y,stops){
@@ -491,7 +562,7 @@ function renderPace(){
 document.getElementById('pace').oninput=e=>{PROFILES[current].speed=+e.target.value;if(PROFILES[current].custom)PROFILES[current].paceWhy='';renderPace();renderUnderstood();clearTimeout(window._pt);window._pt=setTimeout(()=>{drawHexes();if(pin)showPoint(pin.getLatLng(),true);},250);};
 document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;refresh();});
 function renderAll(){if(!document.getElementById('profiles'))return;renderProfiles();renderUnderstood();renderNeeds();renderPace();renderPlaceBox();if(pin)showPoint(pin.getLatLng(),true);else renderEmpty();}
-function refresh(){renderAll();drawHexes();}
+function refresh(){bestLayer.clearLayers();renderAll();drawHexes();}
 
 // ---------- tap on the map ----------
 let pin=null, circle=null; const poiLayer=L.layerGroup().addTo(map);
@@ -513,10 +584,12 @@ function showPoint(ll,quiet){
   pin=L.marker(ll,{icon:pinIcon}).addTo(map);
   let rows='',ok=0,n=0,k=0; const missing=[],facts=[]; const stops=nearStops(x,y);
   const viaTxt=v=>v?`<i class="via">${esc(t('busVia',{line:TR.l[v.l],from:ST[v.a].name.replace(/^Aachen, /,''),to:ST[v.b].name.replace(/^Aachen, /,''),w1:Math.round(v.w1),wait:Math.round(v.w),ride:Math.round(v.r),w2:Math.round(v.w2)}))}</i>`:'';
-  const drawVia=(v,to,col)=>{if(!v)return;const A=ST[v.a],B=ST[v.b];
-    L.polyline([ll,[A.la,A.lo]],{pane:'pois',color:'#1c1b18',weight:1.5,dashArray:'2 5'}).addTo(poiLayer);
-    L.polyline([[A.la,A.lo],[B.la,B.lo]],{pane:'pois',color:col,weight:3,opacity:.85}).addTo(poiLayer);
-    L.polyline([[B.la,B.lo],to],{pane:'pois',color:'#1c1b18',weight:1.5,dashArray:'2 5'}).addTo(poiLayer);
+  const drawVia=(v,to,col)=>{if(!v)return;const A=ST[v.a],B=ST[v.b],from=[ll.lat,ll.lng];
+    const leg=(a,b,how,style)=>{const line=L.polyline([a,b],style).addTo(poiLayer);
+      streetLine(a,b,how).then(c=>{if(c&&poiLayer.hasLayer(line))line.setLatLngs(c);});};
+    leg(from,[A.la,A.lo],'foot',{pane:'pois',color:'#1c1b18',weight:1.5,dashArray:'2 5'});
+    leg([A.la,A.lo],[B.la,B.lo],'car',{pane:'pois',color:col,weight:3.5,opacity:.85});
+    leg([B.la,B.lo],to,'foot',{pane:'pois',color:'#1c1b18',weight:1.5,dashArray:'2 5'});
     for(const S of [A,B])L.circleMarker([S.la,S.lo],{renderer:poiRenderer,pane:'pois',radius:4,color:'#1c1b18',weight:1.5,fillColor:'#fff',fillOpacity:1}).bindTooltip(esc(S.name),{className:'poi'}).addTo(poiLayer);};
   for(const need of needsOf(prof)){
     const delay=quiet?'style="opacity:1;transform:none;animation:none"':`style="animation-delay:${(k++)*60}ms"`;
@@ -542,7 +615,8 @@ function showPoint(ll,quiet){
   const others=Object.entries(PROFILES).map(([key,p])=>{const [a,b]=share(d,p,ll.lat,ll.lng,x,y,stops);
     return `<div class="cmp ${key===current?'me':''}"><span>${esc(profName(key))}</span><div class="bar"><i style="width:0" data-w="${b?a/b*100:0}"></i></div><b>${a}/${b}</b></div>`;}).join('');
   const col=ok===n?'var(--good)':ok/n>=.5?'var(--ink)':'var(--bad)';
-  document.getElementById('result').innerHTML=`<h2 style="margin-top:0">${t('thisPlace')}</h2>
+  const here=barrioAt(x,y);
+  document.getElementById('result').innerHTML=`<h2 style="margin-top:0">${t('thisPlace')}${here?' · '+esc(here.name):''}</h2>
    <div class="score"><b style="color:${col}">${ok}/${n}</b><span>${t('scoreLine',{mode:t(mode+'Word'),who:esc(whoName())})}</span></div>
    <div class="missing ${missing.length?'':'good'}">${missing.length?'<b>'+t('missing')+'</b> '+missing.map(z=>esc(lc(z.name))).join(', ')+'.':t('allGood')}</div>
    <div class="rows">${rows}</div>
@@ -553,6 +627,16 @@ function showPoint(ll,quiet){
   window.LAST={lang:LANG,profile:profName(current),speed_kmh:sp,mode,score:`${ok}/${n}`,facts,missing:missing.map(z=>z.name)};
   document.getElementById('explain').onclick=()=>explain(ok,n,facts,missing);
   document.body.classList.add('hasResult');
+}
+// lines along the streets (OSRM servers of the FOSSGIS / openstreetmap.de project).
+// The bus leg uses the car network, which is close to the bus route but not exact.
+// If the server does not answer, the straight line stays.
+const routeCache=new Map();
+function streetLine(a,b,how){
+  const k=how+a.join()+b.join(); if(routeCache.has(k))return routeCache.get(k);
+  const pr=fetch(`https://routing.openstreetmap.de/routed-${how}/route/v1/driving/${a[1]},${a[0]};${b[1]},${b[0]}?overview=full&geometries=geojson`)
+    .then(r=>r.json()).then(j=>j.routes&&j.routes[0]?j.routes[0].geometry.coordinates.map(([lo,la])=>[la,lo]):null).catch(()=>null);
+  routeCache.set(k,pr); return pr;
 }
 // a plain summary from the numbers; with the bigger AI a language model writes it instead
 function explain(ok,n,facts,missing){
@@ -650,6 +734,6 @@ document.getElementById('introForm').onsubmit=async(e)=>{
 window.App={t,SPORT_KINDS,FOOD_KINDS,addProfile(p){p.name='You';PROFILES.custom=p;current='custom';refresh();}};
 applyLang(); drawStar(); drawHexes();
 </script>
-<script type="module" src="ai.js?v=7"></script>
+<script type="module" src="ai.js?v=8"></script>
 </body>
 </html>
