@@ -66,6 +66,9 @@ All of them are open models. Nothing is sent to a company server.
 4. **The map.** A grid of points over Aachen; for each point we count how many of your needs are covered. The blue "clouds" (a heatmap drawn with MapLibre) are stronger where more is covered.
 5. **A point.** Tap the map or search an address. You get the score (for example 3/6), the nearest place for each need, what is missing, and the same point for the other profiles. "Explain in words" writes a short summary; with the optional large model, the summary is written by the model using only these numbers.
 
+6. **Where would I live best?** The button under your needs gives every point of the grid a score for you and adds the scores up by neighbourhood. Every need counts once; what you said yourself (or added by hand) counts double, and closer is a bit better than just inside 15 minutes. If your sentence says what kind of place you like, that counts too: "nature" adds how much green is within 400 m (forest, meadows, big parks, from OpenStreetMap, `data/green.js`), "quiet" or "lively" adds how many cafés, restaurants and cultural places are around. The map outlines the best 12 % of Aachen for you and lists the five best neighbourhoods (names from OpenStreetMap, `data/barrios.js`).
+7. **Lines along the streets.** For a bus trip, the walk to the stop, the ride and the walk at the end are drawn along real streets with the OSRM servers of openstreetmap.de. The bus ride follows the road network, which is close to the bus route but not exact. The minutes are still calculated as described above.
+
 Profiles, speeds and needs are in `whose15/data/rules.js`.
 
 ## 6. Limitations and roadmap
@@ -79,7 +82,7 @@ What we learned from testing with 10 people (ages 16 to 74):
   - The bus mode uses one time of day (Tuesday morning) and no changes between lines. Evenings, Sundays and trips with a change are not included. What it showed: in Aachen the bus adds little inside 15 minutes, because walking to the stop and waiting already take half of the time. Across the map, the share of covered needs grows only by about 2 to 3 points (for example 55 % to 57 % for a person without a car), but at some edges, like the south of Burtscheid, it turns 1 of 6 into 6 of 6.
   - Only one person at a time. Several testers asked for two people (for example a carer and her mother) or for two or three daily places.
   - Bus stop data covers only central Aachen.
-  - The neighbourhood layer: explaining *why* a place lacks something (for example a 1960s estate planned around the car) is planned but not done.
+  - The neighbourhood names are points, so borders between neighbourhoods are approximate. We do not explain *why* a neighbourhood lacks something (for example a 1960s estate planned around the car); that is discussed in our essay, not on the page.
 
 ## Files
 
@@ -90,6 +93,8 @@ whose15/understand.js          word rules that read a self-description
 whose15/ai.js                  language models (embeddings, optional LLM)
 whose15/data/places.js         places from OpenStreetMap + our labels + our model's guess
 whose15/data/busstops.js       bus stops from OpenStreetMap
+whose15/data/barrios.js        neighbourhood names (OpenStreetMap)
+whose15/data/green.js          share of green around each grid point (OpenStreetMap)
 whose15/data/transit.js        bus and train trips from the AVV timetable (built by training/build_transit.py)
 whose15/data/rules.js          profiles, speeds and needs
 whose15/model/                 our trained classifier (ONNX) and its features
@@ -99,6 +104,6 @@ whose15/lib/                   Leaflet, MapLibre GL and onnxruntime-web (local c
 
 ## Credits and licence
 
-Map data © OpenStreetMap contributors, licensed under the ODbL. Basemap: OpenFreeMap. Address search: Nominatim. Timetables: Aachener Verkehrsverbund (AVV), open data, CC0.
+Map data © OpenStreetMap contributors, licensed under the ODbL. Basemap: OpenFreeMap. Address search: Nominatim. Timetables: Aachener Verkehrsverbund (AVV), open data, CC0. Street routes: OSRM at routing.openstreetmap.de (FOSSGIS).
 Libraries: Leaflet (BSD-2), MapLibre GL JS (BSD-3), onnxruntime-web (MIT), transformers.js (Apache-2.0), WebLLM (Apache-2.0).
 Code assistance: most of the code was written with an AI coding assistant (Claude); the idea, the rules, the hand labels, the tests and the design decisions are ours.
