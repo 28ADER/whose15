@@ -179,7 +179,8 @@ body.app .foot{opacity:1}
 .bar-row .n{font-family:"Instrument Serif",serif;font-size:26px;width:26px;color:var(--accent)}
 .bar-row .t{flex:1}.bar-row .t small{display:block;color:#6b665c;font-size:12.5px}
 .bar-row .p{font-weight:600}
-.barlabel{background:var(--accent);color:#fff;font:600 12px "DM Sans",Arial;padding:3px 7px;white-space:nowrap;transform:translate(-50%,-50%);display:inline-block}
+.barlabel{opacity:0;animation:barIn .5s ease forwards;background:var(--accent);color:#fff;font:600 12px "DM Sans",Arial;padding:3px 7px;white-space:nowrap;transform:translate(-50%,-50%);display:inline-block}
+@keyframes barIn{from{opacity:0;margin-top:6px}to{opacity:1;margin-top:0}}
 </style>
 </head>
 <body>
@@ -443,6 +444,35 @@ function personal(h,prof,sp){
   return W?[s/W,cov/W]:[0,0];
 }
 const bestLayer=L.layerGroup().addTo(map);
+// the zone is drawn as SVG so its outline can be animated
+map.createPane('zone'); map.getPane('zone').style.zIndex=405;
+const zoneRenderer=L.svg({pane:'zone',padding:0.5});
+// join the outer edges of the chosen hexagons into closed lines and round the corners a little
+function zoneOutline(top){
+  const key=p=>p[0].toFixed(5)+','+p[1].toFixed(5), edges=new Map();
+  for(const h of top)for(let i=0;i<6;i++){const a=h.pts[i],b=h.pts[(i+1)%6],k=[key(a),key(b)].sort().join('|');edges.set(k,edges.has(k)?null:[a,b]);}
+  const nb=new Map(), pt=new Map();
+  for(const e of edges.values()){if(!e)continue;const [a,b]=e,ka=key(a),kb=key(b);pt.set(ka,a);pt.set(kb,b);
+    (nb.get(ka)||nb.set(ka,[]).get(ka)).push(kb);(nb.get(kb)||nb.set(kb,[]).get(kb)).push(ka);}
+  const used=new Set(), loops=[];
+  for(const start of nb.keys()){if(used.has(start))continue;const loop=[];let prev=null,cur=start;
+    while(cur&&!used.has(cur)){used.add(cur);loop.push(pt.get(cur));const nx=nb.get(cur).find(k=>k!==prev&&!used.has(k));prev=cur;cur=nx;}
+    if(loop.length>2)loops.push(loop);}
+  // Chaikin corner cutting, twice, with small cuts: corners become slightly round
+  const round=l=>{const o=[];for(let i=0;i<l.length;i++){const a=l[i],b=l[(i+1)%l.length],q=0.2;
+    o.push([a[0]+(b[0]-a[0])*q,a[1]+(b[1]-a[1])*q],[a[0]+(b[0]-a[0])*(1-q),a[1]+(b[1]-a[1])*(1-q)]);}return o;};
+  return loops.map(l=>round(round(l)));
+}
+// the outline draws itself, then the inside fills in
+function animateZone(zone){
+  const el=zone.getElement(); if(!el)return;
+  let len=1; try{len=el.getTotalLength();}catch(e){}
+  el.style.transition='none'; el.style.strokeDasharray=len; el.style.strokeDashoffset=len; el.style.fillOpacity=0;
+  el.getBoundingClientRect();
+  el.style.transition='stroke-dashoffset 1.8s ease-in-out, fill-opacity .8s ease 1.4s';
+  el.style.strokeDashoffset=0; el.style.fillOpacity=.16;
+  setTimeout(()=>{el.style.strokeDasharray='';el.style.transition='';},2400);
+}
 function showBest(){
   const prof=PROFILES[current], sp=eff(prof);
   bestLayer.clearLayers(); poiLayer.clearLayers(); if(pin){map.removeLayer(pin);pin=null;} if(circle){map.removeLayer(circle);circle=null;}
@@ -451,23 +481,28 @@ function showBest(){
   // the zone: the best 12 % of the city for this person
   const sorted=hexes.map(h=>h.ps).sort((a,b)=>b-a), cut=sorted[Math.floor(sorted.length*0.12)];
   const top=hexes.filter(h=>h.ps>=cut&&h.ps>0);
-  const edges=new Map(), key=p=>p[0].toFixed(5)+','+p[1].toFixed(5);
-  for(const h of top){for(let i=0;i<6;i++){const a=h.pts[i],b=h.pts[(i+1)%6],k=[key(a),key(b)].sort().join('|');edges.set(k,edges.has(k)?null:[a,b]);}
-    L.polygon(h.pts,{stroke:false,fillColor:'#1f3a5f',fillOpacity:.16,interactive:false}).addTo(bestLayer);}
-  for(const e of edges.values())if(e)L.polyline(e,{color:'#1f3a5f',weight:2.5,interactive:false}).addTo(bestLayer);
+  const zone=L.polygon(zoneOutline(top),{renderer:zoneRenderer,color:'#1f3a5f',weight:2.5,fillColor:'#1f3a5f',fillOpacity:0,fillRule:'evenodd',interactive:false,className:'zone'}).addTo(bestLayer);
   // rank neighbourhoods by their average for this person
   const by=new Map();
   for(const h of hexes){const g=by.get(h.bar)||{bar:h.bar,s:0,c:0,gr:0,bu:0,n:0,best:null};g.s+=h.ps;g.c+=h.pc;g.gr+=h.green;g.bu+=h.busy;g.n++;if(!g.best||h.ps>g.best.ps)g.best=h;by.set(h.bar,g);}
   const ranked=[...by.values()].filter(g=>g.n>=3).map(g=>({...g,s:g.s/g.n,c:g.c/g.n,gr:g.gr/g.n,bu:g.bu/g.n})).sort((a,b)=>b.s-a.s).slice(0,5);
   const extra=g=>(vibes.includes('nature')?' · '+t('greenAround',{p:Math.round(g.gr*100)}):'')+(vibes.includes('quiet')||vibes.includes('lively')?' · '+t(g.bu<0.25?'busyLow':g.bu<0.55?'busyMid':'busyHigh'):'');
-  ranked.slice(0,wide()?3:1).forEach((g,i)=>L.marker([g.best.la,g.best.lo],{icon:L.divIcon({className:'',html:`<span class="barlabel">${i+1} · ${esc(g.bar.name)}</span>`,iconSize:[0,0]}),interactive:false}).addTo(bestLayer));
+  // labels for the best three (one on phones); a label too close to another one is left out
+  // (placed once the map has stopped moving, so we can check on screen that they do not cover each other)
+  const labels=()=>{const placed=[];
+    ranked.slice(0,wide()?3:1).forEach((g,i)=>{const h=g.best,pt=map.latLngToContainerPoint([h.la,h.lo]),w=12+7.2*(4+g.bar.name.length);
+      if(placed.some(q=>Math.abs(q.x-pt.x)<(q.w+w)/2+6&&Math.abs(q.y-pt.y)<28))return;placed.push({x:pt.x,y:pt.y,w});
+      L.marker([h.la,h.lo],{icon:L.divIcon({className:'',html:`<span class="barlabel" style="animation-delay:${1.5+i*0.2}s">${i+1} · ${esc(g.bar.name)}</span>`,iconSize:[0,0]}),interactive:false}).addTo(bestLayer);});};
   const own=needsOf(prof).filter(n=>weightOf(prof,n)===2).map(n=>lc(needName(n)));
   document.getElementById('result').innerHTML=`<h2 style="margin-top:0">${t('bestTitle')}</h2>
    <p>${t(own.length?'bestIntro':'bestIntro0',{who:esc(whoName()),list:esc(own.join(', '))})}${vibes.length?' '+t('bestVibe',{list:vibes.map(v=>t('vibe_'+v)).join('; ')}):''}</p>
    ${ranked.map((g,i)=>`<div class="bar-row" data-i="${i}"><span class="n">${i+1}</span><div class="t"><b>${esc(g.bar.name)}</b><small>${t('bestRow',{p:Math.round(g.c*100)})}${extra(g)}</small></div><span class="p">${t('bestSee')} →</span></div>`).join('')}
    <p class="caveat">${t('bestHow',{n:hexes.length})}</p>`;
   document.querySelectorAll('.bar-row').forEach(r=>r.onclick=()=>{const h=ranked[+r.dataset.i].best;goTo(h.la,h.lo);});
-  const ll=top.map(h=>[h.la,h.lo]); if(ll.length)map.flyToBounds(L.latLngBounds(ll).pad(0.15),wide()?{duration:1,paddingTopLeft:[340,60],paddingBottomRight:[380,20]}:{duration:1,paddingTopLeft:[10,70],paddingBottomRight:[10,Math.round(window.innerHeight*0.55)]});
+  const ll=top.map(h=>[h.la,h.lo]);
+  let drawn=false; const draw=()=>{if(drawn)return;drawn=true;animateZone(zone);labels();};
+  map.once('moveend',()=>setTimeout(draw,50)); setTimeout(draw,1600);
+  if(ll.length)map.flyToBounds(L.latLngBounds(ll).pad(0.15),wide()?{duration:1,paddingTopLeft:[340,60],paddingBottomRight:[380,20]}:{duration:1,paddingTopLeft:[10,70],paddingBottomRight:[10,Math.round(window.innerHeight*0.55)]});
   document.body.classList.remove('leftOpen'); document.body.classList.add('hasResult');
 }
 document.getElementById('bestBtn').onclick=showBest;
