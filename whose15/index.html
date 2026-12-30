@@ -458,10 +458,10 @@ function zoneOutline(top){
   for(const start of nb.keys()){if(used.has(start))continue;const loop=[];let prev=null,cur=start;
     while(cur&&!used.has(cur)){used.add(cur);loop.push(pt.get(cur));const nx=nb.get(cur).find(k=>k!==prev&&!used.has(k));prev=cur;cur=nx;}
     if(loop.length>2)loops.push(loop);}
-  // Chaikin corner cutting, twice, with small cuts: corners become slightly round
-  const round=l=>{const o=[];for(let i=0;i<l.length;i++){const a=l[i],b=l[(i+1)%l.length],q=0.2;
+  // Chaikin corner cutting, once, with small cuts: the hexagons stay visible, only the corners soften
+  const round=l=>{const o=[];for(let i=0;i<l.length;i++){const a=l[i],b=l[(i+1)%l.length],q=0.12;
     o.push([a[0]+(b[0]-a[0])*q,a[1]+(b[1]-a[1])*q],[a[0]+(b[0]-a[0])*(1-q),a[1]+(b[1]-a[1])*(1-q)]);}return o;};
-  return loops.map(l=>round(round(l)));
+  return loops.map(l=>round(l));
 }
 // the outline draws itself, then the inside fills in
 function animateZone(zone){
@@ -469,9 +469,9 @@ function animateZone(zone){
   let len=1; try{len=el.getTotalLength();}catch(e){}
   el.style.transition='none'; el.style.strokeDasharray=len; el.style.strokeDashoffset=len; el.style.fillOpacity=0;
   el.getBoundingClientRect();
-  el.style.transition='stroke-dashoffset 1.8s ease-in-out, fill-opacity .8s ease 1.4s';
+  el.style.transition='stroke-dashoffset 3.6s ease-in-out, fill-opacity 1.2s ease 3s';
   el.style.strokeDashoffset=0; el.style.fillOpacity=.16;
-  setTimeout(()=>{el.style.strokeDasharray='';el.style.transition='';},2400);
+  setTimeout(()=>{el.style.strokeDasharray='';el.style.transition='';},4400);
 }
 function showBest(){
   const prof=PROFILES[current], sp=eff(prof);
@@ -481,7 +481,7 @@ function showBest(){
   // the zone: the best 12 % of the city for this person
   const sorted=hexes.map(h=>h.ps).sort((a,b)=>b-a), cut=sorted[Math.floor(sorted.length*0.12)];
   const top=hexes.filter(h=>h.ps>=cut&&h.ps>0);
-  const zone=L.polygon(zoneOutline(top),{renderer:zoneRenderer,color:'#1f3a5f',weight:2.5,fillColor:'#1f3a5f',fillOpacity:0,fillRule:'evenodd',interactive:false,className:'zone'}).addTo(bestLayer);
+  const zone=L.polygon(zoneOutline(top),{renderer:zoneRenderer,color:'#4d6f9a',weight:2.5,fillColor:'#1f3a5f',fillOpacity:0,fillRule:'evenodd',interactive:false,className:'zone'}).addTo(bestLayer);
   // rank neighbourhoods by their average for this person
   const by=new Map();
   for(const h of hexes){const g=by.get(h.bar)||{bar:h.bar,s:0,c:0,gr:0,bu:0,n:0,best:null};g.s+=h.ps;g.c+=h.pc;g.gr+=h.green;g.bu+=h.busy;g.n++;if(!g.best||h.ps>g.best.ps)g.best=h;by.set(h.bar,g);}
@@ -492,7 +492,7 @@ function showBest(){
   const labels=()=>{const placed=[];
     ranked.slice(0,wide()?3:1).forEach((g,i)=>{const h=g.best,pt=map.latLngToContainerPoint([h.la,h.lo]),w=12+7.2*(4+g.bar.name.length);
       if(placed.some(q=>Math.abs(q.x-pt.x)<(q.w+w)/2+6&&Math.abs(q.y-pt.y)<28))return;placed.push({x:pt.x,y:pt.y,w});
-      L.marker([h.la,h.lo],{icon:L.divIcon({className:'',html:`<span class="barlabel" style="animation-delay:${1.5+i*0.2}s">${i+1} · ${esc(g.bar.name)}</span>`,iconSize:[0,0]}),interactive:false}).addTo(bestLayer);});};
+      L.marker([h.la,h.lo],{icon:L.divIcon({className:'',html:`<span class="barlabel" style="animation-delay:${3.4+i*0.25}s">${i+1} · ${esc(g.bar.name)}</span>`,iconSize:[0,0]}),interactive:false}).addTo(bestLayer);});};
   const own=needsOf(prof).filter(n=>weightOf(prof,n)===2).map(n=>lc(needName(n)));
   document.getElementById('result').innerHTML=`<h2 style="margin-top:0">${t('bestTitle')}</h2>
    <p>${t(own.length?'bestIntro':'bestIntro0',{who:esc(whoName()),list:esc(own.join(', '))})}${vibes.length?' '+t('bestVibe',{list:vibes.map(v=>t('vibe_'+v)).join('; ')}):''}</p>
