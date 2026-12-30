@@ -10,6 +10,8 @@ Mercedes Palomino García-Ortega, Adrián Arribas Rueda.
 
 The 15-minute city says that everything you need in daily life (shops, a doctor, school, green space) should be a short walk from home. But "15 minutes" is not the same distance for everyone. A student walks about 1 km in 15 minutes, an older person about 600 m. They also need different places. So our question is: whose 15 minutes?
 
+The map covers supermarkets, bakeries, pharmacies, family doctors and paediatricians, schools and nurseries, parks and playgrounds, sport, culture, the university, bus stops, post offices and parcel points, and places to eat out.
+
 You describe yourself in one sentence ("I'm 74, I have a dog and I don't drive"). The page turns that into a profile: walking pace, needs, likes and dislikes. Then you tap a point on the map and see which of your needs are within 15 minutes, which are missing, and how the same point works for other people.
 
 The page is in English, Spanish and German.
@@ -44,7 +46,7 @@ All of them are open models. Nothing is sent to a company server.
 
 **Why.** OpenStreetMap often tags a place only as `amenity=doctors`, without saying if it is a family doctor or a specialist, and some places are tagged wrongly (in our tests a petrol station and a gift shop showed up as "supermarkets"). Our model reads the *name* of a place and decides what it is.
 
-**Data.** We downloaded all named places in Aachen from OpenStreetMap with overpass-turbo (about 4,800). We wrote our own rules for what counts as each category and labelled places by hand in a spreadsheet: first 50 carefully, then 250 more, checking each one (for example: "Hausarztpraxis" means family doctor; a physiotherapist is not a doctor; a butcher is not a full daily shop). Doctors without a specialty were the hardest part.
+**Data.** We downloaded all named places in Aachen from OpenStreetMap with overpass-turbo (about 4,800). We wrote our own rules for what counts as each category and labelled places by hand in a spreadsheet: first 50 carefully, then 250 more (the model is trained on all 300), checking each one (for example: "Hausarztpraxis" means family doctor; a physiotherapist is not a doctor; a butcher is not a full daily shop). Doctors without a specialty were the hardest part.
 
 **Training.** `training/feats.py` turns a name into numbers: all groups of 2 to 4 letters, hashed into 32,768 slots. `training/train2.py` trains a logistic regression (scikit-learn) on our labels and exports it to ONNX. The same features are computed in the browser by `model/features.js`, and the model runs with onnxruntime-web.
 
@@ -60,8 +62,9 @@ All of them are open models. Nothing is sent to a company server.
 
    The card **"What I understood"** shows every result and *why*: "you wrote «dog»", or "the language model read «voy mucho al médico» as close to 'I see my doctor regularly'". You can remove anything that is wrong. Things the map has no data for (gluten-free food, padel, slopes…) are listed instead of being ignored.
 2. **Walking time.** Straight-line distance × 1.25 (streets are not straight) ÷ your pace. A need is covered if the nearest matching place is 15 minutes or less. Pace and needs can be changed by hand; there is also a bike mode (15 km/h).
-3. **The map.** A grid of points over Aachen; for each point we count how many of your needs are covered. The violet "clouds" (a heatmap drawn with MapLibre) are stronger where more is covered.
-4. **A point.** Tap the map or search an address. You get the score (for example 3/6), the nearest place for each need, what is missing, and the same point for the other profiles. "Explain in words" writes a short summary; with the optional large model, the summary is written by the model using only these numbers.
+3. **On foot + bus.** From the AVV timetable (GTFS, CC0) we built `data/transit.js` with `training/build_transit.py`: for a normal Tuesday between 9:00 and 12:00, every stop in Aachen and the stops you can reach from it on one bus or train without changing. For each pair we keep the average wait (half the time between departures) and the usual ride time. A need is covered by bus if walk to the stop + wait + ride + walk from the stop is 15 minutes or less. The result shows the line and each part of the trip, for example "Bus 51 / 11: 3 min walk to Waldfriedhof, ~3 min wait, 7 min to Burtscheid, 1 min walk".
+4. **The map.** A grid of points over Aachen; for each point we count how many of your needs are covered. The blue "clouds" (a heatmap drawn with MapLibre) are stronger where more is covered.
+5. **A point.** Tap the map or search an address. You get the score (for example 3/6), the nearest place for each need, what is missing, and the same point for the other profiles. "Explain in words" writes a short summary; with the optional large model, the summary is written by the model using only these numbers.
 
 Profiles, speeds and needs are in `whose15/data/rules.js`.
 
@@ -73,7 +76,7 @@ What we learned from testing with 10 people (ages 16 to 74):
 - Still missing:
   - Distances are straight lines. Slopes, stairs, kerbs and step-free access are not included, which matters a lot for wheelchair users.
   - Opening hours are not included (a pharmacy closed at night does not help a nurse on night shift).
-  - Bus stops count as a need, but not how often the bus comes or where it goes. **Next step:** add the timetables (GTFS) so that "15 minutes" can include a bus ride.
+  - The bus mode uses one time of day (Tuesday morning) and no changes between lines. Evenings, Sundays and trips with a change are not included. What it showed: in Aachen the bus adds little inside 15 minutes, because walking to the stop and waiting already take half of the time. Across the map, the share of covered needs grows only by about 2 to 3 points (for example 55 % to 57 % for a person without a car), but at some edges, like the south of Burtscheid, it turns 1 of 6 into 6 of 6.
   - Only one person at a time. Several testers asked for two people (for example a carer and her mother) or for two or three daily places.
   - Bus stop data covers only central Aachen.
   - The neighbourhood layer: explaining *why* a place lacks something (for example a 1960s estate planned around the car) is planned but not done.
@@ -87,6 +90,7 @@ whose15/understand.js          word rules that read a self-description
 whose15/ai.js                  language models (embeddings, optional LLM)
 whose15/data/places.js         places from OpenStreetMap + our labels + our model's guess
 whose15/data/busstops.js       bus stops from OpenStreetMap
+whose15/data/transit.js        bus and train trips from the AVV timetable (built by training/build_transit.py)
 whose15/data/rules.js          profiles, speeds and needs
 whose15/model/                 our trained classifier (ONNX) and its features
 whose15/training/              Python scripts: dataset, features, training, predictions
@@ -95,6 +99,6 @@ whose15/lib/                   Leaflet, MapLibre GL and onnxruntime-web (local c
 
 ## Credits and licence
 
-Map data © OpenStreetMap contributors, licensed under the ODbL. Basemap: OpenFreeMap. Address search: Nominatim.
+Map data © OpenStreetMap contributors, licensed under the ODbL. Basemap: OpenFreeMap. Address search: Nominatim. Timetables: Aachener Verkehrsverbund (AVV), open data, CC0.
 Libraries: Leaflet (BSD-2), MapLibre GL JS (BSD-3), onnxruntime-web (MIT), transformers.js (Apache-2.0), WebLLM (Apache-2.0).
 Code assistance: most of the code was written with an AI coding assistant (Claude); the idea, the rules, the hand labels, the tests and the design decisions are ours.
