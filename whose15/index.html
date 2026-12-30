@@ -93,7 +93,7 @@ select.add{width:auto;margin:0;padding:4px 6px;border-radius:0;font-size:13px}
 .seg button{flex:1;border:0;background:none;padding:8px;font-size:13.5px;cursor:pointer;color:var(--ink)}
 .seg button.on{background:var(--ink);color:var(--card)}
 input[type=range]{width:100%;accent-color:var(--accent)}
-.legend{height:8px;background:linear-gradient(90deg,rgba(31,58,95,.05),rgba(31,58,95,.5));margin:6px 0 4px}
+.legend{height:8px;background:linear-gradient(90deg,rgba(36,74,130,.08),rgba(36,74,130,.6));margin:6px 0 4px}
 .legend+div{display:flex;justify-content:space-between;font-size:12px;color:var(--soft)}
 .ex{border:1px solid var(--ink);background:transparent;border-radius:0;padding:8px 12px;font-size:14px;cursor:pointer;color:var(--ink)}
 .ex:hover{background:var(--ink);color:var(--card)}
@@ -171,6 +171,7 @@ body.app .foot{opacity:1}
   .leaflet-bottom.leaflet-right{bottom:calc(48vh + 8px)}
   body:not(.hasResult) .leaflet-bottom.leaflet-right{bottom:0}
 }
+.via{display:block;font-style:normal;color:var(--accent);font-size:11.5px;margin-top:2px}
 </style>
 </head>
 <body>
@@ -213,7 +214,7 @@ body.app .foot{opacity:1}
   <div id="understood"></div>
 
   <h2 data-t="pace"></h2>
-  <div class="seg" id="mode"><button data-mode="walk" data-t="walk"></button><button data-mode="bike" data-t="bike"></button></div>
+  <div class="seg" id="mode"><button data-mode="walk" data-t="walk"></button><button data-mode="bus" data-t="bus"></button><button data-mode="bike" data-t="bike"></button></div>
   <input type="range" id="pace" min="2.5" max="6" step="0.5">
   <p class="small" id="speed" style="margin-top:4px"></p>
 
@@ -251,12 +252,13 @@ body.app .foot{opacity:1}
 <script src="lib/maplibre-gl.js"></script>
 <script src="lib/leaflet-maplibre-gl.js"></script>
 <script src="lib/ort.min.js"></script>
-<script src="data/places.js?v=3"></script>
-<script src="data/rules.js?v=3"></script>
-<script src="data/busstops.js?v=3"></script>
-<script src="model/features.js?v=3"></script>
-<script src="strings.js?v=3"></script>
-<script src="understand.js?v=3"></script>
+<script src="data/places.js?v=7"></script>
+<script src="data/rules.js?v=7"></script>
+<script src="data/busstops.js?v=7"></script>
+<script src="data/transit.js?v=7"></script>
+<script src="model/features.js?v=7"></script>
+<script src="strings.js?v=7"></script>
+<script src="understand.js?v=7"></script>
 <script>
 // ---------- language ----------
 // the page is in English and Spanish (German sentences are still understood by the word rules)
@@ -349,7 +351,7 @@ try{ const gl=L.maplibreGL({style:'https://tiles.openfreemap.org/styles/positron
       'heatmap-weight':['get','w'],
       'heatmap-intensity':['interpolate',['linear'],['zoom'],11,1.4,16,0.9],
       'heatmap-radius':['interpolate',['exponential',2],['zoom'],10,7,18,1800],
-      'heatmap-color':['interpolate',['linear'],['heatmap-density'],0,'rgba(31,58,95,0)',0.2,'rgba(31,58,95,0.09)',0.55,'rgba(31,58,95,0.22)',1,'rgba(31,58,95,0.38)'],
+      'heatmap-color':['interpolate',['linear'],['heatmap-density'],0,'rgba(36,74,130,0)',0.2,'rgba(36,74,130,0.14)',0.55,'rgba(36,74,130,0.32)',1,'rgba(36,74,130,0.5)'],
       'heatmap-opacity':CLOUD_OPACITY,'heatmap-opacity-transition':{duration:400}}},firstLabel);
     glReady=true; layer.clearLayers(); drawHexes();
   });
@@ -365,14 +367,47 @@ for(let r=-Math.ceil(RADIUS_M/H);r<=Math.ceil(RADIUS_M/H);r++)for(let q=-Math.ce
 }
 for(const h of hexes){h.d={};for(const c of ALLCATS)h.d[c]=Infinity;}
 for(const p of P){if(p.snack)continue;for(const h of hexes){const d=Math.hypot(p.x-h.x,p.y-h.y);if(d<h.d[p.cat])h.d[p.cat]=d;}}
+// ---------- bus and train (AVV timetable, a normal Tuesday 9:00-12:00) ----------
+// for every stop we know the stops you reach on one bus without changing: average wait + ride.
+// A trip counts if walk to the stop + wait + ride + walk at the other end is 15 minutes or less.
+const TR=window.TRANSIT||{s:[],e:[],l:[]};
+const ST=TR.s.map(([la,lo,name])=>{const [x,y]=toXY(la,lo);const d={};for(const c of ALLCATS)d[c]=Infinity;return{la,lo,name,x,y,d};});
+for(const p of P){if(p.snack)continue;for(const st of ST){const d=Math.hypot(p.x-st.x,p.y-st.y);if(d<st.d[p.cat])st.d[p.cat]=d;}}
+const STOP_R=1600;
+const nearStops=(x,y)=>{const r=[];for(let i=0;i<ST.length;i++){const d=Math.hypot(ST[i].x-x,ST[i].y-y);if(d<=STOP_R&&TR.e[i].length)r.push([i,d]);}return r;};
+for(const h of hexes)h.st=nearStops(h.x,h.y);
+const prefCache=new Map();
+function stDist(i,need,prof){
+  const st=ST[i];
+  if(need==='mine')return Math.hypot(st.x-myPlace.x,st.y-myPlace.y);
+  if(!hasPrefs(prof,need)){let m=Infinity;for(const c of catsFor(need))if(st.d[c]<m)m=st.d[c];return m;}
+  const k=need+'|'+JSON.stringify(prof.prefs)+'|'+i;
+  if(!prefCache.has(k))prefCache.set(k,nearest(st.x,st.y,need,prof)[1]);
+  return prefCache.get(k);
+}
+function busTrip(stops,need,prof,sp){
+  let best=null;
+  for(const [a,da] of stops){const t1=minutes(da,sp); if(t1>=RULES.minutes)continue;
+    for(const [b,w,r,l] of TR.e[a]){const t2=t1+w+r; if(t2>=RULES.minutes)continue;
+      const w2=minutes(stDist(b,need,prof),sp), m=t2+w2;
+      if(!best||m<best.m)best={m,a,b,w,r,l,w1:t1,w2};}}
+  return best;
+}
+// fastest way to the nearest place for one need: on foot, or on foot + one bus
+function reachTime(d,need,prof,sp,stops){
+  const m=minutes(d,sp);
+  if(mode!=='bus'||need==='bus'||within(m)||!stops)return {m,via:null};
+  const b=busTrip(stops,need,prof,sp);
+  return b&&b.m<m?{m:b.m,via:b}:{m,via:null};
+}
+
 const COLS=['#fbf9f4','#e7ebf0','#d0d9e4','#b5c3d4','#97aac1'];
 const layer=L.layerGroup().addTo(map);
-function share(dists,prof,la,lo,x,y){
+function share(dists,prof,la,lo,x,y,stops){
   const needs=needsOf(prof).filter(n=>!noData(n,la,lo)); let ok=0; const sp=eff(prof);
   for(const n of needs){
-    if(n==='mine'){if(within(minutes(Math.hypot(x-myPlace.x,y-myPlace.y),sp)))ok++;continue;}
-    const d=hasPrefs(prof,n)?nearest(x,y,n,prof)[1]:Math.min(...catsFor(n).map(c=>dists[c]??Infinity));
-    if(within(minutes(d,sp)))ok++;}
+    const d=n==='mine'?Math.hypot(x-myPlace.x,y-myPlace.y):hasPrefs(prof,n)?nearest(x,y,n,prof)[1]:Math.min(...catsFor(n).map(c=>dists[c]??Infinity));
+    if(within(reachTime(d,n,prof,sp,stops).m))ok++;}
   return [ok,needs.length];
 }
 let drawTimer=null;
@@ -382,7 +417,7 @@ function drawHexes(){
   if(glReady){
     glMap.setPaintProperty('cover-heat','heatmap-opacity',0);
     drawTimer=setTimeout(()=>{
-      glMap.getSource('cover').setData({type:'FeatureCollection',features:hexes.map(h=>{const [ok,n]=share(h.d,prof,h.la,h.lo,h.x,h.y);
+      glMap.getSource('cover').setData({type:'FeatureCollection',features:hexes.map(h=>{const [ok,n]=share(h.d,prof,h.la,h.lo,h.x,h.y,h.st);
         return {type:'Feature',properties:{w:n?Math.pow(ok/n,1.6):0},geometry:{type:'Point',coordinates:[h.lo,h.la]}};})});
       glMap.setPaintProperty('cover-heat','heatmap-opacity',CLOUD_OPACITY);
     },350);
@@ -390,7 +425,7 @@ function drawHexes(){
   }
   drawTimer=setTimeout(()=>{
     layer.clearLayers();
-    for(const h of hexes){const [ok,n]=share(h.d,prof,h.la,h.lo,h.x,h.y);L.polygon(h.pts,{stroke:true,color:'#fff',weight:.4,fillColor:COLS[Math.min(4,Math.floor(ok/n*4.999))],fillOpacity:.38}).addTo(layer);}
+    for(const h of hexes){const [ok,n]=share(h.d,prof,h.la,h.lo,h.x,h.y,h.st);L.polygon(h.pts,{stroke:true,color:'#fff',weight:.4,fillColor:COLS[Math.min(4,Math.floor(ok/n*4.999))],fillOpacity:.38}).addTo(layer);}
   },150);
 }
 
@@ -476,35 +511,44 @@ function showPoint(ll,quiet){
   const reach=RULES.minutes/60*sp*1000/RULES.detour;
   circle=L.circle(ll,{radius:reach,color:'#1c1b18',weight:1,dashArray:'2 4',fillColor:'#1c1b18',fillOpacity:.02}).addTo(map);
   pin=L.marker(ll,{icon:pinIcon}).addTo(map);
-  let rows='',ok=0,n=0,k=0; const missing=[],facts=[];
+  let rows='',ok=0,n=0,k=0; const missing=[],facts=[]; const stops=nearStops(x,y);
+  const viaTxt=v=>v?`<i class="via">${esc(t('busVia',{line:TR.l[v.l],from:ST[v.a].name.replace(/^Aachen, /,''),to:ST[v.b].name.replace(/^Aachen, /,''),w1:Math.round(v.w1),wait:Math.round(v.w),ride:Math.round(v.r),w2:Math.round(v.w2)}))}</i>`:'';
+  const drawVia=(v,to,col)=>{if(!v)return;const A=ST[v.a],B=ST[v.b];
+    L.polyline([ll,[A.la,A.lo]],{pane:'pois',color:'#1c1b18',weight:1.5,dashArray:'2 5'}).addTo(poiLayer);
+    L.polyline([[A.la,A.lo],[B.la,B.lo]],{pane:'pois',color:col,weight:3,opacity:.85}).addTo(poiLayer);
+    L.polyline([[B.la,B.lo],to],{pane:'pois',color:'#1c1b18',weight:1.5,dashArray:'2 5'}).addTo(poiLayer);
+    for(const S of [A,B])L.circleMarker([S.la,S.lo],{renderer:poiRenderer,pane:'pois',radius:4,color:'#1c1b18',weight:1.5,fillColor:'#fff',fillOpacity:1}).bindTooltip(esc(S.name),{className:'poi'}).addTo(poiLayer);};
   for(const need of needsOf(prof)){
     const delay=quiet?'style="opacity:1;transform:none;animation:none"':`style="animation-delay:${(k++)*60}ms"`;
     if(noData(need,ll.lat,ll.lng)){rows+=`<div class="row" ${delay}><div class="ic" style="background:${COLOR[need]}">${SHORT[need]}</div><div class="t"><b>${esc(needName(need))}</b><small>${t('noArea')}</small></div><div class="m na">–</div></div>`;continue;}
-    if(need==='mine'){n++;const m=minutes(Math.hypot(x-myPlace.x,y-myPlace.y),sp),good=within(m);if(good)ok++;else missing.push({name:needName('mine'),m});
-      facts.push({need:needName('mine'),nearest:myPlace.name,minutes:Math.round(m),within15:good});
-      rows+=`<div class="row" ${delay}><div class="ic" style="background:${COLOR.mine}">★</div><div class="t"><b>${esc(needName('mine'))}</b><small>${esc(myPlace.name)}</small></div><div class="m ${good?'ok':'miss'}">${good?'✓':'✕'} ${Math.round(m)} min</div></div>`;continue;}
-    n++; const [best,bd]=nearest(x,y,need,prof);
+    if(need==='mine'){n++;const {m,via}=reachTime(Math.hypot(x-myPlace.x,y-myPlace.y),'mine',prof,sp,stops),good=within(m);if(good)ok++;else missing.push({name:needName('mine'),m});
+      facts.push({need:needName('mine'),nearest:myPlace.name,minutes:Math.round(m),within15:good,by:via?'bus '+TR.l[via.l]:'foot'});
+      drawVia(via,[myPlace.la,myPlace.lo],COLOR.mine);
+      rows+=`<div class="row" ${delay}><div class="ic" style="background:${COLOR.mine}">★</div><div class="t"><b>${esc(needName('mine'))}</b><small>${esc(myPlace.name)}</small>${viaTxt(via)}</div><div class="m ${good?'ok':'miss'}">${good?'✓':'✕'} ${Math.round(m)} min</div></div>`;continue;}
+    n++; let [best,bd]=nearest(x,y,need,prof);
+    const {m,via}=reachTime(bd,need,prof,sp,stops); if(via)best=nearest(ST[via.b].x,ST[via.b].y,need,prof)[0];
     for(const p of P) if(catsFor(need).includes(p.cat)&&placeOK(p,need,prof)&&need!=='food'){const d=Math.hypot(p.x-x,p.y-y);if(d<=reach&&p!==best)L.circleMarker([p.la,p.lo],{renderer:poiRenderer,pane:'pois',radius:4.5,color:'#fff',weight:1.2,fillColor:COLOR[need],fillOpacity:.95}).bindTooltip(esc(p.name),{className:'poi'}).addTo(poiLayer);}
-    const m=minutes(bd,sp); const good=within(m);
-    facts.push({need:needName(need),nearest:best?best.name:null,minutes:isFinite(m)?Math.round(m):null,within15:good});
+    const good=within(m);
+    facts.push({need:needName(need),nearest:best?best.name:null,minutes:isFinite(m)?Math.round(m):null,within15:good,by:via?'bus '+TR.l[via.l]:'foot'});
+    if(best)drawVia(via,[best.la,best.lo],COLOR[need]);
     if(best){const mk=L.marker([best.la,best.lo],{pane:'pois',icon:L.divIcon({className:'',html:`<div class="mk" style="background:${COLOR[need]}">${SHORT[need]}</div>`,iconSize:[26,26],iconAnchor:[13,13]})})
       .bindTooltip(`${esc(best.name)} · ${Math.round(m)} min`,{permanent:wide(),direction:'right',offset:[14,0],className:'poi'}).addTo(poiLayer);}
     if(good)ok++; else missing.push({name:needName(need),m});
     const liked=best&&KIND_OF[best.cat]?best.kind.filter(z=>KIND_OF[best.cat].includes(z)).slice(0,2):[];
     const likedMine=liked.filter(z=>(prof.prefs&&prof.prefs.like||[]).includes(z));
-    rows+=`<div class="row" ${delay}><div class="ic" style="background:${COLOR[need]}">${SHORT[need]}</div><div class="t"><b>${esc(needName(need))}</b><small>${best?esc(best.name)+(liked.length?' · '+liked.map(kindName).join(', '):''):(hasPrefs(prof,need)?t('noMatch'):'')}</small>${likedMine.length?`<i>${t('likedTag',{k:likedMine.map(kindName).join(', ')})}</i>`:''}${best?`<i>${aiLine(best)}</i>`:''}</div><div class="m ${good?'ok':'miss'}">${isFinite(m)?(good?'✓ ':'✕ ')+Math.round(m)+' min':'–'}</div></div>`;
+    rows+=`<div class="row" ${delay}><div class="ic" style="background:${COLOR[need]}">${SHORT[need]}</div><div class="t"><b>${esc(needName(need))}</b><small>${best?esc(best.name)+(liked.length?' · '+liked.map(kindName).join(', '):''):(hasPrefs(prof,need)?t('noMatch'):'')}</small>${likedMine.length?`<i>${t('likedTag',{k:likedMine.map(kindName).join(', ')})}</i>`:''}${viaTxt(via)}${best?`<i>${aiLine(best)}</i>`:''}</div><div class="m ${good?'ok':'miss'}">${isFinite(m)?(good?'✓ ':'✕ ')+Math.round(m)+' min':'–'}</div></div>`;
   }
   const d={};for(const c of ALLCATS)d[c]=Infinity;for(const q of P){if(q.snack)continue;const dd=Math.hypot(q.x-x,q.y-y);if(dd<d[q.cat])d[q.cat]=dd;}
-  const others=Object.entries(PROFILES).map(([key,p])=>{const [a,b]=share(d,p,ll.lat,ll.lng,x,y);
+  const others=Object.entries(PROFILES).map(([key,p])=>{const [a,b]=share(d,p,ll.lat,ll.lng,x,y,stops);
     return `<div class="cmp ${key===current?'me':''}"><span>${esc(profName(key))}</span><div class="bar"><i style="width:0" data-w="${b?a/b*100:0}"></i></div><b>${a}/${b}</b></div>`;}).join('');
   const col=ok===n?'var(--good)':ok/n>=.5?'var(--ink)':'var(--bad)';
   document.getElementById('result').innerHTML=`<h2 style="margin-top:0">${t('thisPlace')}</h2>
-   <div class="score"><b style="color:${col}">${ok}/${n}</b><span>${t('scoreLine',{mode:mode==='bike'?t('rideWord'):t('walkWord'),who:esc(whoName())})}</span></div>
+   <div class="score"><b style="color:${col}">${ok}/${n}</b><span>${t('scoreLine',{mode:t(mode+'Word'),who:esc(whoName())})}</span></div>
    <div class="missing ${missing.length?'':'good'}">${missing.length?'<b>'+t('missing')+'</b> '+missing.map(z=>esc(lc(z.name))).join(', ')+'.':t('allGood')}</div>
    <div class="rows">${rows}</div>
    <h2>${t('sameOther')}</h2>${others}
    <div class="explain"><button class="go" id="explain" style="padding:9px 14px;font-size:14px">${t('explainBtn')}</button><div id="explainOut" class="aiout"></div></div>
-   <p class="caveat">${t('caveat')}</p>`;
+   <p class="caveat">${t(mode==='bus'?'caveatBus':'caveat')}</p>`;
   requestAnimationFrame(()=>document.querySelectorAll('.bar i').forEach(i=>i.style.width=i.dataset.w+'%'));
   window.LAST={lang:LANG,profile:profName(current),speed_kmh:sp,mode,score:`${ok}/${n}`,facts,missing:missing.map(z=>z.name)};
   document.getElementById('explain').onclick=()=>explain(ok,n,facts,missing);
@@ -518,8 +562,10 @@ function explain(ok,n,facts,missing){
   const close=facts.filter(f=>f.within15&&f.nearest).sort((a,b)=>a.minutes-b.minutes).slice(0,3).map(f=>`${lc(f.need)} (${f.nearest}, ${f.minutes} min)`);
   let s=t('sumIntro',{who,ok,n})+' ';
   if(close.length)s+=t('sumClose',{list:close.join(', ')})+' ';
-  if(missing.length){const mins=Math.round(Math.min(...missing.map(z=>z.m).filter(isFinite)));s+=t('sumMiss',{list:missing.map(z=>lc(z.name)).join(', '),min:mins});}
-  else s+=t(mode==='bike'?'sumAllBike':'sumAll');
+  if(missing.length){const mins=Math.round(Math.min(...missing.map(z=>z.m).filter(isFinite)));s+=t(mode==='bus'?'sumMissBus':'sumMiss',{list:missing.map(z=>lc(z.name)).join(', '),min:mins});}
+  else s+=t(mode==='bike'?'sumAllBike':mode==='bus'?'sumAllBus':'sumAll');
+  const byBus=facts.filter(f=>f.within15&&f.by&&f.by!=='foot');
+  if(byBus.length)s+=' '+t('sumBus',{list:byBus.map(f=>lc(f.need)).join(', ')});
   out.innerHTML=esc(s)+`<p class="note">${t('explainRule')}</p>`;
 }
 map.on('click',e=>{if(!document.body.classList.contains('app'))return; if(pickingPlace){setMyPlace(e.latlng);return;} document.body.classList.remove('leftOpen'); showPoint(e.latlng);});
@@ -604,6 +650,6 @@ document.getElementById('introForm').onsubmit=async(e)=>{
 window.App={t,SPORT_KINDS,FOOD_KINDS,addProfile(p){p.name='You';PROFILES.custom=p;current='custom';refresh();}};
 applyLang(); drawStar(); drawHexes();
 </script>
-<script type="module" src="ai.js?v=3"></script>
+<script type="module" src="ai.js?v=7"></script>
 </body>
 </html>

@@ -31,6 +31,8 @@
     ["sport", /\b(gym|sports?|training|fitness|deportes?|gimnasio|entreno|entrenar|sportlich|trainiere|verein)\b/],
     ["culture", /\b(library|libraries|books|reading|theatre|theater|cinema|museum|concerts?|culture|lonely|live alone|on my own|meet people|biblioteca|libros|leer|teatro|cine|museo|conciertos?|cultura|vivo sol[oa]|estoy sol[oa]|bibliothek|bücher|lesen|kino|konzert\w*|kultur|allein|einsam)\b/],
     ["bus", /\b(no car|don'?t have a car|don'?t drive|can'?t drive|without a car|public transport|take the bus|by bus|bus|buses|sin coche|no tengo coche|no conduzco|no conduce|no tengo carnet|transporte p[uú]blico|autob[uú]s|kein auto|keinen führerschein|fahre kein auto|ohne auto|öpnv|bus)\b/],
+    ["bakery", /\b(bakery|bread|rolls|panader[ií]a|pan|bäcker\w*|brötchen|brot)\b/],
+    ["post", /\b(post office|parcels?|packages?|letters|correos|paquetes|cartas|post|postamt|pakete?|briefe)\b/],
     ["food", /\b(restaurants?|eat out|eating out|go out to eat|dinner out|takeaway|restaurantes?|comer fuera|cenar fuera|salir a comer|essen gehen|auswärts essen)\b/]
   ];
   // "bus driver" is a job, not a need
@@ -143,15 +145,17 @@
     const lang = detectLang(text);
     const age = findAge(t);
     const needs = []; // [{key, why}]
+    const blocked = []; // needs the language model must not add either
     const add = (key, why) => { if (!needs.some((n) => n.key === key)) needs.push({ key, why }); };
     for (const [key, re] of NEED_RULES) {
       const m = t.match(re);
+      if (NOT_A_NEED[key] && NOT_A_NEED[key].test(t)) blocked.push(key);
       if (m && !(NOT_A_NEED[key] && NOT_A_NEED[key].test(t) && !t.replace(NOT_A_NEED[key], "").match(re))) add(key, m[1] || m[0]);
     }
     // small children: a paediatrician too
     const young = t.match(/\b[0-6]\s*(?:(?:and|y|und|,)\s*\d{1,2}\s*)?(?:years?|años|jahre)\b/);
     if (needs.some((n) => n.key === "school") && young) add("paed", young[0].trim());
-    if (age !== null && age < 18) { const i = needs.findIndex((n) => n.key === "uni"); if (i >= 0 && !/\b(rwth|university|universidad|uni)\b/.test(t)) needs.splice(i, 1); add("school", String(age)); }
+    if (age !== null && age < 18) { const i = needs.findIndex((n) => n.key === "uni"); if (i >= 0 && !/\b(rwth|university|universidad|uni)\b/.test(t)) needs.splice(i, 1); if (!/\b(rwth|university|universidad|uni)\b/.test(t)) blocked.push("uni"); add("school", String(age)); }
     if (age !== null && age >= 70) { add("gp", String(age)); add("pharm", String(age)); }
 
     // pace: rules first, then age, otherwise a normal adult pace
@@ -164,12 +168,13 @@
     }
     if (!paceWhy && needs.some((n) => n.key === "uni")) { pace = 5; paceWhy = needs.find((n) => n.key === "uni").why; }
     // older but active: "ando mucho"
-    if (age !== null && age >= 65 && /\b(walk a lot|ando mucho|camino mucho|laufe viel|an hour a day|una hora al d[ií]a)\b/.test(t)) { pace = 4.5; paceWhy = "walks a lot"; }
+    const active = t.match(/\b(walk a lot|ando mucho|camino mucho|laufe viel|an hour a day|una hora al d[ií]a)\b/);
+    if (age !== null && age >= 65 && active) { pace = 4.5; paceWhy = active[1]; }
     const caring = CARING.test(t);
 
     const p = prefs(text);
     const used = needs.map((n) => n.why);
-    return { lang, age, needs, pace, paceWhy, caring, prefs: p, unknown: notUnderstood(text, used) };
+    return { lang, age, needs, blocked, pace, paceWhy, caring, prefs: p, unknown: notUnderstood(text, used) };
   }
 
   const api = { parse, detectLang, prefs, KIND_WORDS };

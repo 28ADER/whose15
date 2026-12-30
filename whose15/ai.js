@@ -30,9 +30,13 @@ const NEED_EXAMPLES = {
   sport: ["I go to the gym", "I do sport", "I like swimming and running", "I play football"],
   culture: ["I read books in the library", "I like theatre and cinema", "I want to meet people", "I feel lonely"],
   uni: ["I am a student", "I study at the university", "I go to lectures"],
-  bus: ["I don't have a car", "I take the bus", "I can't drive", "I use public transport"]
+  bus: ["I don't have a car", "I take the bus", "I can't drive", "I use public transport"],
+  bakery: ["I buy fresh bread every morning", "I need a bakery nearby"],
+  post: ["I send parcels and letters", "I often go to the post office"]
 };
-const THRESHOLD = { en: 0.5, multi: 0.55 };
+// calibrated on the sentences of our 10 testers: below these values the models added wrong needs
+// ("I go out a lot" -> sport, "bus driver" -> bus stop)
+const THRESHOLD = { en: 0.62, multi: 0.65 };
 
 const models = {}; const loading = {};
 const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
@@ -75,7 +79,7 @@ function build(text, rules, found, which) {
   for (const n of rules.needs) if (!has(n.key)) needs.push({ key: n.key, why: { kind: "words", words: n.why } });
   // the model may add up to two needs the rules did not catch
   let added = 0;
-  for (const n of found || []) if (!has(n.key) && added < 2) { needs.push({ key: n.key, why: { kind: "model", part: n.part, example: n.example, score: n.score, model: which } }); added++; }
+  for (const n of found || []) if (!has(n.key) && !(rules.blocked || []).includes(n.key) && added < 2) { needs.push({ key: n.key, why: { kind: "model", part: n.part, example: n.example, score: n.score, model: which } }); added++; }
   if (has("school") && !has("park")) needs.push({ key: "park", why: { kind: "family" } });
   const understood = rules.needs.length + added + rules.prefs.like.length + rules.prefs.dislike.length > 0;
   for (const k of GENERAL) if (needs.length < 4 && !has(k)) needs.push({ key: k, why: { kind: "default" } });
@@ -137,7 +141,7 @@ async function chat(messages, json) {
 const PROFILE_PROMPT = `You turn a short description of a person (any language) into a walking profile for a 15-minute-city map.
 Answer ONLY with JSON like {"speed_kmh":4.5,"needs":["super","gp"],"like":[],"dislike":[]}.
 speed_kmh: adult 4.5, young 5, over 70 or with a pram 3, walking difficulties or wheelchair 2.5. Do not guess a slow pace without a reason.
-needs: 3 to 7 keys from: super, pharm, gp, paed, school, park, sport, culture, uni, bus, food (food = eating out).
+needs: 3 to 7 keys from: super, pharm, gp, paed, school, park, sport, culture, uni, bus, food, bakery, post (food = eating out).
 like/dislike: only from tennis, swimming, football, fitness, yoga, climbing, dance, martial arts, running, basketball, volleyball, horse riding, skate, cycling, italian, turkish, asian, greek, indian, german, burger, mexican, arab, cafe, ice cream, vegan.`;
 async function profileLLM(text, say) {
   const rules = window.Understand.parse(text);
