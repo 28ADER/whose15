@@ -419,15 +419,15 @@ h1 em{font-style:normal;color:#a8a49a}
 <script src="lib/maplibre-gl.js"></script>
 <script src="lib/leaflet-maplibre-gl.js"></script>
 <script src="lib/ort.min.js"></script>
-<script src="data/places.js?v=15"></script>
-<script src="data/rules.js?v=15"></script>
-<script src="data/busstops.js?v=15"></script>
-<script src="data/transit.js?v=15"></script>
-<script src="data/barrios.js?v=15"></script>
-<script src="data/green.js?v=15"></script>
-<script src="model/features.js?v=15"></script>
-<script src="strings.js?v=15"></script>
-<script src="understand.js?v=15"></script>
+<script src="data/places.js?v=17"></script>
+<script src="data/rules.js?v=17"></script>
+<script src="data/busstops.js?v=17"></script>
+<script src="data/transit.js?v=17"></script>
+<script src="data/barrios.js?v=17"></script>
+<script src="data/green.js?v=17"></script>
+<script src="model/features.js?v=17"></script>
+<script src="strings.js?v=17"></script>
+<script src="understand.js?v=17"></script>
 <script>
 // ---------- language ----------
 // the page is in English and Spanish (German sentences are still understood by the word rules)
@@ -457,7 +457,7 @@ const SHORT={mine:'★',food:'Fo',super:'S',pharm:'+',uni:'U',sport:'Sp',culture
 const NEED_CATS={gp_paed:['gp','paed']};
 const catsFor=n=>NEED_CATS[n]||[n];
 // pastel cream palette: soft but still different from each other; a thin dark ring keeps them visible on the map
-const COLOR={mine:'#1c1c1c',super:'#f0a58c',food:'#f4c77b',bakery:'#e6cf9c',pharm:'#93d0b0',gp:'#ee9fb6',gp_paed:'#ee9fb6',paed:'#d6b6ee',uni:'#9cc7ec',sport:'#aeb5f2',culture:'#d9b39b',bus:'#c3c8d0',school:'#efdf8c',park:'#b6d99a',post:'#a6d6d6'};
+const COLOR={mine:'#1c1c1c',super:'#f0a58c',food:'#f4c77b',bakery:'#e6cf9c',pharm:'#93d0b0',gp:'#ee9fb6',gp_paed:'#ee9fb6',paed:'#d6b6ee',uni:'#9cc7ec',sport:'#aeb5f2',culture:'#d9b39b',bus:'#c6f03c',school:'#efdf8c',park:'#b6d99a',post:'#a6d6d6'};
 const BUS=window.BUSSTOPS||[];
 const BUSBOX=BUS.length?{s:Math.min(...BUS.map(b=>b[0])),n:Math.max(...BUS.map(b=>b[0])),w:Math.min(...BUS.map(b=>b[1])),e:Math.max(...BUS.map(b=>b[1]))}:null;
 const busKnown=(la,lo)=>BUSBOX&&la>=BUSBOX.s&&la<=BUSBOX.n&&lo>=BUSBOX.w&&lo<=BUSBOX.e;
@@ -803,7 +803,9 @@ function showPoint(ll,quiet){
     const leg=(a,b,how,style)=>{const line=L.polyline([a,b],style).addTo(poiLayer);
       streetLine(a,b,how).then(c=>{if(c&&poiLayer.hasLayer(line))line.setLatLngs(c);});};
     leg(from,[A.la,A.lo],'foot',{pane:'pois',color:'#1c1b18',weight:1.5,dashArray:'2 5'});
-    leg([A.la,A.lo],[B.la,B.lo],'car',{pane:'pois',color:col,weight:3.5,opacity:.85});
+    // the bus ride: lime with a dark edge, so it stands out on the light map
+    leg([A.la,A.lo],[B.la,B.lo],'car',{pane:'pois',color:'#1c1c1c',weight:7,opacity:.9});
+    leg([A.la,A.lo],[B.la,B.lo],'car',{pane:'pois',color:'#c6f03c',weight:4,opacity:1});
     leg([B.la,B.lo],to,'foot',{pane:'pois',color:'#1c1b18',weight:1.5,dashArray:'2 5'});
     for(const S of [A,B])L.circleMarker([S.la,S.lo],{renderer:poiRenderer,pane:'pois',radius:4,color:'#1c1b18',weight:1.5,fillColor:'#fff',fillOpacity:1}).bindTooltip(esc(S.name),{className:'poi'}).addTo(poiLayer);};
   for(const need of needsOf(prof)){
@@ -917,7 +919,7 @@ document.getElementById('handle').onclick=()=>document.body.classList.toggle('sh
 
 // ---------- our classifier in the browser ----------
 let session=null, meta=null;
-async function loadModel(){ort.env.wasm.numThreads=1;meta=await (await fetch('model/model.json?v=15')).json();session=await ort.InferenceSession.create('model/classifier.onnx?v=15');}
+async function loadModel(){ort.env.wasm.numThreads=1;meta=await (await fetch('model/model.json?v=17')).json();session=await ort.InferenceSession.create('model/classifier.onnx?v=17');}
 const CLASS_KEY={'Cultura y ocio':'culture','Deporte':'sport','Farmacia':'pharm','Guardería o colegio':'school','Médico de cabecera':'gp','No sirve':'none','Otro médico o salud':'health','Parque o zona de juegos':'park','Pediatra':'paed','Supermercado':'super','Universidad':'uni'};
 document.getElementById('classify').onclick=async()=>{
   const out=document.getElementById('pred'); const name=document.getElementById('pname').value.trim();
@@ -953,6 +955,6 @@ document.getElementById('introForm').onsubmit=async(e)=>{
 window.App={t,SPORT_KINDS,FOOD_KINDS,addProfile(p){p.name='You';PROFILES.custom=p;current='custom';refresh();}};
 applyLang(); drawStar(); drawHexes();
 </script>
-<script type="module" src="ai.js?v=15"></script>
+<script type="module" src="ai.js?v=17"></script>
 </body>
 </html>
