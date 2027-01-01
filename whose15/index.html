@@ -262,15 +262,15 @@ body.app .foot{opacity:1}
 <script src="lib/maplibre-gl.js"></script>
 <script src="lib/leaflet-maplibre-gl.js"></script>
 <script src="lib/ort.min.js"></script>
-<script src="data/places.js?v=9"></script>
-<script src="data/rules.js?v=9"></script>
-<script src="data/busstops.js?v=9"></script>
-<script src="data/transit.js?v=9"></script>
-<script src="data/barrios.js?v=9"></script>
-<script src="data/green.js?v=9"></script>
-<script src="model/features.js?v=9"></script>
-<script src="strings.js?v=9"></script>
-<script src="understand.js?v=9"></script>
+<script src="data/places.js?v=10"></script>
+<script src="data/rules.js?v=10"></script>
+<script src="data/busstops.js?v=10"></script>
+<script src="data/transit.js?v=10"></script>
+<script src="data/barrios.js?v=10"></script>
+<script src="data/green.js?v=10"></script>
+<script src="model/features.js?v=10"></script>
+<script src="strings.js?v=10"></script>
+<script src="understand.js?v=10"></script>
 <script>
 // ---------- language ----------
 // the page is in English and Spanish (German sentences are still understood by the word rules)
@@ -734,7 +734,7 @@ document.getElementById('handle').onclick=()=>document.body.classList.toggle('sh
 
 // ---------- our classifier in the browser ----------
 let session=null, meta=null;
-async function loadModel(){ort.env.wasm.numThreads=1;meta=await (await fetch('model/model.json?v=9')).json();session=await ort.InferenceSession.create('model/classifier.onnx?v=9');}
+async function loadModel(){ort.env.wasm.numThreads=1;meta=await (await fetch('model/model.json?v=10')).json();session=await ort.InferenceSession.create('model/classifier.onnx?v=10');}
 const CLASS_KEY={'Cultura y ocio':'culture','Deporte':'sport','Farmacia':'pharm','Guardería o colegio':'school','Médico de cabecera':'gp','No sirve':'none','Otro médico o salud':'health','Parque o zona de juegos':'park','Pediatra':'paed','Supermercado':'super','Universidad':'uni'};
 document.getElementById('classify').onclick=async()=>{
   const out=document.getElementById('pred'); const name=document.getElementById('pname').value.trim();
@@ -769,6 +769,6 @@ document.getElementById('introForm').onsubmit=async(e)=>{
 window.App={t,SPORT_KINDS,FOOD_KINDS,addProfile(p){p.name='You';PROFILES.custom=p;current='custom';refresh();}};
 applyLang(); drawStar(); drawHexes();
 </script>
-<script type="module" src="ai.js?v=9"></script>
+<script type="module" src="ai.js?v=10"></script>
 </body>
 </html>
