@@ -262,15 +262,15 @@ body.app .foot{opacity:1}
 <script src="lib/maplibre-gl.js"></script>
 <script src="lib/leaflet-maplibre-gl.js"></script>
 <script src="lib/ort.min.js"></script>
-<script src="data/places.js?v=8"></script>
-<script src="data/rules.js?v=8"></script>
-<script src="data/busstops.js?v=8"></script>
-<script src="data/transit.js?v=8"></script>
-<script src="data/barrios.js?v=8"></script>
-<script src="data/green.js?v=8"></script>
-<script src="model/features.js?v=8"></script>
-<script src="strings.js?v=8"></script>
-<script src="understand.js?v=8"></script>
+<script src="data/places.js?v=9"></script>
+<script src="data/rules.js?v=9"></script>
+<script src="data/busstops.js?v=9"></script>
+<script src="data/transit.js?v=9"></script>
+<script src="data/barrios.js?v=9"></script>
+<script src="data/green.js?v=9"></script>
+<script src="model/features.js?v=9"></script>
+<script src="strings.js?v=9"></script>
+<script src="understand.js?v=9"></script>
 <script>
 // ---------- language ----------
 // the page is in English and Spanish (German sentences are still understood by the word rules)
@@ -734,14 +734,14 @@ document.getElementById('handle').onclick=()=>document.body.classList.toggle('sh
 
 // ---------- our classifier in the browser ----------
 let session=null, meta=null;
-async function loadModel(){ort.env.wasm.numThreads=1;meta=await (await fetch('model/model.json')).json();session=await ort.InferenceSession.create('model/classifier.onnx');}
+async function loadModel(){ort.env.wasm.numThreads=1;meta=await (await fetch('model/model.json?v=9')).json();session=await ort.InferenceSession.create('model/classifier.onnx?v=9');}
 const CLASS_KEY={'Cultura y ocio':'culture','Deporte':'sport','Farmacia':'pharm','Guardería o colegio':'school','Médico de cabecera':'gp','No sirve':'none','Otro médico o salud':'health','Parque o zona de juegos':'park','Pediatra':'paed','Supermercado':'super','Universidad':'uni'};
 document.getElementById('classify').onclick=async()=>{
   const out=document.getElementById('pred'); const name=document.getElementById('pname').value.trim();
   if(!name){out.textContent=t('typeName');return;}
   try{
     if(!session){out.textContent=t('loadingClassifier');await loadModel();}
-    const x=placeFeatures(name,document.getElementById('ptag').value.trim(),'',meta.dim);
+    const x=placeFeatures(name,document.getElementById('ptag').value.trim(),'','',meta.dim);
     const r=await session.run({x:new ort.Tensor('float32',x,[1,meta.dim])});
     const pr=Array.from(r.probabilities.data).map((v,i)=>[meta.classes[i],v]).sort((a,b)=>b[1]-a[1]).slice(0,3);
     out.innerHTML='<table>'+pr.map(([c,v],i)=>{const nm=esc(needName(CLASS_KEY[c]||c));return `<tr><td>${i?nm:'<b>'+nm+'</b>'}</td><td class="r">${Math.round(v*100)} %</td></tr>`;}).join('')+'</table>';
@@ -769,6 +769,6 @@ document.getElementById('introForm').onsubmit=async(e)=>{
 window.App={t,SPORT_KINDS,FOOD_KINDS,addProfile(p){p.name='You';PROFILES.custom=p;current='custom';refresh();}};
 applyLang(); drawStar(); drawHexes();
 </script>
-<script type="module" src="ai.js?v=8"></script>
+<script type="module" src="ai.js?v=9"></script>
 </body>
 </html>
