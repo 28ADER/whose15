@@ -14,7 +14,7 @@
    One accent colour (navy blue) for the controls and the coverage,
    so the place categories are the only other colours. */
 :root{
-  --ink:#1c1b18; --soft:#5e5a52; --faint:#8b867c; --line:#ddd6c9; --bg:#f4f0e8; --card:#fbf9f4;
+  --ink:#1c1b18; --soft:#5e5a52; --faint:#6e695f; --line:#ddd6c9; --bg:#f4f0e8; --card:#fbf9f4;
   --accent:#1f3a5f; --accentSoft:#e3e9f1;
   --good:#2f6b3f; --bad:#b4342a; --ease:cubic-bezier(.2,.8,.2,1);
   --serif:"Instrument Serif",Georgia,serif;
@@ -25,9 +25,10 @@ button,input,select,textarea{font-family:inherit}
 #map{position:fixed;inset:0;z-index:0}
 .leaflet-control-attribution{font-size:10px;background:rgba(251,249,244,.85)!important}
 .leaflet-control-zoom{border:1px solid var(--ink)!important;box-shadow:none!important;border-radius:0!important;overflow:hidden}
-.leaflet-control-zoom a{border:0!important;color:var(--ink)!important;background:var(--card)!important}
+.leaflet-control-zoom a{border:0!important;color:var(--ink)!important;background:var(--card)!important;width:36px!important;height:36px!important;line-height:36px!important}
+.leaflet-container{font-family:inherit}
 .langs{display:flex;gap:0;border:1px solid var(--ink)}
-.langs button{border:0;background:none;padding:4px 9px;font-size:12px;font-weight:600;cursor:pointer;color:var(--ink);letter-spacing:.04em}
+.langs button{border:0;background:none;padding:7px 12px;min-height:32px;font-size:12px;font-weight:600;cursor:pointer;color:var(--ink);letter-spacing:.04em}
 .langs button.on{background:var(--ink);color:var(--card)}
 
 /* ---------- intro ---------- */
@@ -57,12 +58,12 @@ h1 em{font-style:italic;color:var(--accent)}
 /* ---------- app ---------- */
 .card{position:fixed;z-index:10;background:var(--card);border:1px solid var(--ink);border-radius:0;box-shadow:none;overflow:auto;opacity:0;transition:opacity .5s var(--ease)}
 #left{top:16px;left:16px;bottom:16px;width:320px;padding:20px}
-#right{top:16px;right:16px;bottom:16px;width:370px;padding:20px}
+#right{top:16px;right:16px;bottom:16px;width:390px;padding:20px 22px}
 body.app #left,body.app #right{opacity:1}
 .brandrow{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .brand{font-family:var(--serif);font-weight:400;font-size:28px;line-height:1;margin:0 0 8px}
 .brand em{font-style:italic;color:var(--accent)}
-h2{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--soft);font-weight:600;margin:26px 0 10px;padding-top:12px;border-top:1px solid var(--line)}
+h2{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--soft);font-weight:600;margin:26px 0 10px;padding-top:12px;border-top:1px solid var(--line)}
 .small{font-size:14px;color:var(--soft);line-height:1.45}
 .profiles{display:grid;grid-template-columns:1fr 1fr;gap:-1px;border-left:1px solid var(--line);border-top:1px solid var(--line)}
 .prof{border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:transparent;border-radius:0;padding:10px;text-align:left;font-size:14px;cursor:pointer;color:var(--ink)}
@@ -77,28 +78,28 @@ h2{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--soft
 .understood h3{margin:0 0 6px;font-family:var(--serif);font-weight:400;font-size:20px;display:flex;align-items:center;gap:8px}
 .urow{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px dotted var(--line);font-size:14px}
 .urow:first-of-type{border-top:0}
-.urow .k{font-weight:600}.urow .w{display:block;font-size:12.5px;color:var(--soft);margin-top:1px}
-.urow .x{margin-left:auto;border:0;background:none;color:var(--faint);font-size:15px;cursor:pointer;padding:0 2px;line-height:1}
+.urow .k{font-weight:600}.urow .w{display:block;font-size:13px;color:var(--soft);margin-top:1px}
+.urow .x{margin:-6px -8px 0 auto;border:0;background:none;color:var(--faint);font-size:16px;cursor:pointer;width:32px;height:32px;line-height:1;flex:none}
 .urow .x:hover{color:var(--bad)}
-.warn{background:var(--accentSoft);color:#1f3a5f;padding:10px;font-size:13.5px;margin-bottom:6px;border-left:3px solid var(--accent)}
-.note{font-size:12.5px;color:var(--soft);margin-top:8px;line-height:1.4}
-.tag{display:inline-block;font-family:"DM Sans",sans-serif;font-size:10px;font-weight:600;letter-spacing:.1em;color:var(--accent);border:1px solid var(--accent);padding:0 4px;vertical-align:middle}
+.warn{background:var(--accentSoft);color:#1f3a5f;padding:10px;font-size:14px;margin-bottom:6px;border-left:3px solid var(--accent)}
+.note{font-size:13px;color:var(--soft);margin-top:8px;line-height:1.4}
+.tag{display:inline-block;font-family:"DM Sans",sans-serif;font-size:11px;font-weight:600;letter-spacing:.1em;color:var(--accent);border:1px solid var(--accent);padding:0 4px;vertical-align:middle}
 .needs{display:flex;flex-wrap:wrap;gap:6px}
-.need{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;padding:4px 6px;background:transparent;border:1px solid var(--line)}
-.need button{border:0;background:none;color:var(--faint);cursor:pointer;font-size:13px;padding:0 3px}
+.need{display:inline-flex;align-items:center;gap:6px;font-size:14px;padding:4px 6px;background:transparent;border:1px solid var(--line)}
+.need button{border:0;background:none;color:var(--faint);cursor:pointer;font-size:14px;width:28px;height:28px;margin:-4px -6px -4px 0}
 .need.pref{background:var(--accentSoft);border-color:transparent}.need.pref.no{background:#f1e2df;color:#7d3418}
-.letter{width:18px;height:18px;border-radius:50%;display:inline-grid;place-items:center;color:#fff;font-size:9px;font-weight:700;flex:none}
-select.add{width:auto;margin:0;padding:4px 6px;border-radius:0;font-size:13px}
+.letter{width:20px;height:20px;border-radius:50%;display:inline-grid;place-items:center;color:#fff;font-size:10px;font-weight:700;flex:none}
+select.add{width:auto;margin:0;padding:6px 8px;min-height:36px;border-radius:0;font-size:14px}
 .seg{display:flex;border:1px solid var(--ink);margin:6px 0}
-.seg button{flex:1;border:0;background:none;padding:8px;font-size:13.5px;cursor:pointer;color:var(--ink)}
+.seg button{flex:1;border:0;background:none;padding:10px 8px;min-height:40px;font-size:14px;cursor:pointer;color:var(--ink)}
 .seg button.on{background:var(--ink);color:var(--card)}
-input[type=range]{width:100%;accent-color:var(--accent)}
+input[type=range]{width:100%;accent-color:var(--accent);height:28px;cursor:pointer}
 .legend{height:8px;background:linear-gradient(90deg,rgba(36,74,130,.08),rgba(36,74,130,.6));margin:6px 0 4px}
 .legend+div{display:flex;justify-content:space-between;font-size:12px;color:var(--soft)}
 .ex{border:1px solid var(--ink);background:transparent;border-radius:0;padding:8px 12px;font-size:14px;cursor:pointer;color:var(--ink)}
 .ex:hover{background:var(--ink);color:var(--card)}
 details{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}summary{font-family:var(--serif);font-size:20px;cursor:pointer}
-select{width:100%;margin-top:6px;border:1px solid var(--line);border-radius:0;padding:8px;font-size:13px;background:#fff}
+select{width:100%;margin-top:6px;border:1px solid var(--line);border-radius:0;padding:8px;font-size:14px;background:#fff}
 .model input{width:100%;border:1px solid var(--line);padding:9px;font-size:14px;margin-bottom:6px;background:#fff}
 table{width:100%;border-collapse:collapse;font-size:14px}td{padding:4px 0}td.r{text-align:right}
 /* results */
@@ -108,10 +109,10 @@ table{width:100%;border-collapse:collapse;font-size:14px}td{padding:4px 0}td.r{t
 .score span{font-size:14px;color:var(--soft)}
 .row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px dotted var(--line);opacity:0;animation:fade .4s var(--ease) forwards}
 @keyframes fade{to{opacity:1}}
-.row .ic{width:26px;height:26px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font-size:10px;font-weight:700}
-.row .t{flex:1;min-width:0}.row .t b{display:block;font-size:14.5px;font-weight:600}.row .t small{display:block;font-size:13px;color:var(--soft)}
-.row .t i{display:block;font-style:italic;font-size:12px;color:var(--faint)}
-.row .m{font-size:14.5px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.row .ic{width:28px;height:28px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font-size:11px;font-weight:700}
+.row .t{flex:1;min-width:0}.row .t b{display:block;font-size:16px;font-weight:600}.row .t small{display:block;font-size:13px;color:var(--soft)}
+.row .t i{display:block;font-style:italic;font-size:13px;color:var(--faint)}
+.row .m{font-size:16px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
 .ok{color:var(--good)}.miss{color:var(--bad)}.na{color:var(--soft);font-weight:400!important}
 .missing{margin-top:8px;padding:9px 12px;border-left:3px solid var(--bad);background:#f5e6e2;color:#7a241c;font-size:14px}
 .missing.good{border-left-color:var(--good);background:#e6efe6;color:#244f2f}
@@ -120,25 +121,25 @@ table{width:100%;border-collapse:collapse;font-size:14px}td{padding:4px 0}td.r{t
 .bar{height:4px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--ink);transition:width .7s var(--ease)}
 .cmp.me .bar i{background:var(--accent)}
 .explain{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
-.explain .go{padding:9px 14px}
+.explain{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}.explain .go{padding:9px 14px}.explain .aiout{flex-basis:100%}
 .aiout{font-family:var(--serif);font-size:19px;line-height:1.35;margin-top:10px}
 .aiout .note{font-family:"DM Sans",sans-serif}
-.caveat{font-size:12.5px;color:var(--faint);margin-top:14px;line-height:1.45}
+.caveat{font-size:13px;color:var(--faint);margin-top:14px;line-height:1.45}
 .empty{padding:30px 6px;text-align:center}
 .empty b{display:block;font-family:var(--serif);font-weight:400;font-size:26px;margin-bottom:6px}
 .pulse{width:10px;height:10px;border-radius:50%;background:var(--accent);margin:0 auto 14px;box-shadow:0 0 0 0 rgba(31,58,95,.45);animation:pulse 1.8s infinite}
 @keyframes pulse{to{box-shadow:0 0 0 14px rgba(31,58,95,0)}}
 .leaflet-tooltip.poi{font-family:"DM Sans",Arial;font-size:12px;padding:2px 6px;border-radius:0;border:1px solid var(--ink);background:var(--card);box-shadow:none}
 .leaflet-tooltip.poi:before{display:none}
-.mk{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:9px;font-weight:700;border:2px solid var(--card);box-shadow:0 0 0 1px var(--ink)}
+.mk{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:10px;font-weight:700;border:2px solid var(--card);box-shadow:0 0 0 1px var(--ink)}
 .staricon{width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:13px;border:2px solid var(--card);box-shadow:0 0 0 1px var(--ink)}
 .pinicon{width:16px;height:16px;background:var(--ink);border:3px solid var(--card);box-shadow:0 0 0 1px var(--ink);transform:rotate(45deg)}
 /* address search */
-#addr{position:fixed;z-index:11;top:16px;left:50%;transform:translateX(-50%);width:min(380px,calc(100vw - 760px));opacity:0;pointer-events:none;transition:opacity .5s}
+#addr{position:fixed;z-index:11;top:16px;left:50%;transform:translateX(-50%);width:min(380px,calc(100vw - 800px));opacity:0;pointer-events:none;transition:opacity .5s}
 body.app #addr{opacity:1;pointer-events:auto}
 #addr form{display:flex;background:var(--card);border:1px solid var(--ink);padding:0 0 0 12px}
-#addr input{flex:1;border:0;outline:0;font-size:14.5px;min-width:0;background:none;padding:10px 0}
-#addr button{border:0;background:var(--ink);color:var(--card);width:40px;cursor:pointer}
+#addr input{flex:1;border:0;outline:0;font-size:16px;min-width:0;background:none;padding:10px 0}
+#addr button{border:0;background:var(--ink);color:var(--card);width:44px;cursor:pointer}
 #addrList{background:var(--card);border:1px solid var(--ink);border-top:0}
 #addrList:empty{display:none}
 #addrList div{padding:10px 12px;font-size:14px;cursor:pointer;border-top:1px dotted var(--line)}#addrList div:first-child{border-top:0}
@@ -146,9 +147,24 @@ body.app #addr{opacity:1;pointer-events:auto}
 #banner{position:fixed;z-index:30;left:50%;top:66px;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:10px 10px 10px 16px;font-size:15px;display:none;align-items:center;gap:12px}
 #banner button{border:0;background:var(--card);color:var(--ink);padding:6px 10px;cursor:pointer}
 body.picking #banner{display:flex}
-.foot{position:fixed;z-index:9;left:50%;bottom:8px;transform:translateX(-50%);font-size:11px;color:var(--soft);background:rgba(251,249,244,.9);padding:3px 9px;opacity:0;transition:opacity .8s;white-space:nowrap}
+.foot{position:fixed;z-index:9;left:352px;right:422px;bottom:8px;font-size:12px;color:var(--soft);background:rgba(251,249,244,.9);padding:3px 9px;opacity:0;transition:opacity .8s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;width:max-content;max-width:calc(100vw - 774px);margin:0 auto}
 body.app .foot{opacity:1}
 #menuBtn,.handle,#closeLeft{display:none}
+
+/* keyboard users see where they are; mouse clicks do not draw the ring */
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.prof:focus-visible,.seg button:focus-visible{outline-offset:-3px}
+/* touch screens: every control at least 44 px (Fitts's law, WCAG 2.5.5) */
+@media (pointer:coarse){
+  .langs button,.seg button,.prof,.chip,.ex,select.add,.mini .go,.go{min-height:44px}
+  .urow .x,.need button{width:44px;height:44px}
+  #menuBtn,#addr input,#addr button,.mini input,.model input,select,input[type=range]{min-height:44px}
+  .leaflet-control-zoom a{width:44px!important;height:44px!important;line-height:44px!important}
+}
+/* people who turn off animation in their system get none here either */
+@media (prefers-reduced-motion:reduce){
+  *,*:before,*:after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}
+}
 
 /* ---------- phones ---------- */
 @media (max-width:760px){
@@ -159,7 +175,7 @@ body.app .foot{opacity:1}
   body.app.hasResult #right{transform:none}
   body.app.hasResult.sheetFull #right{height:88vh}
   body.app.picking #right,body.app.picking #left{transform:translateY(105%)}
-  #closeLeft{display:block;padding:5px 9px;font-size:13px}
+  #closeLeft{display:block;padding:10px 14px;font-size:14px;min-height:44px}
   .handle{display:block;width:100%;border:0;background:none;padding:6px 0 10px;cursor:pointer}
   .handle span{display:block;width:36px;height:3px;background:var(--ink);margin:0 auto}
   #menuBtn{display:block;position:fixed;z-index:12;top:12px;left:12px;border:0;background:var(--ink);color:var(--card);padding:10px 14px;font-size:15px;opacity:0;pointer-events:none}
@@ -171,13 +187,13 @@ body.app .foot{opacity:1}
   .leaflet-bottom.leaflet-right{bottom:calc(48vh + 8px)}
   body:not(.hasResult) .leaflet-bottom.leaflet-right{bottom:0}
 }
-.via{display:block;font-style:normal;color:var(--accent);font-size:11.5px;margin-top:2px}
+.via{display:block;font-style:normal;color:var(--accent);font-size:13px;margin-top:2px}
 .go.best{width:100%;margin-top:14px;background:var(--accent);text-align:left}
 .go.best:hover{background:var(--ink)}
 .bar-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #e4dfd4;cursor:pointer}
 .bar-row:hover b{text-decoration:underline}
 .bar-row .n{font-family:"Instrument Serif",serif;font-size:26px;width:26px;color:var(--accent)}
-.bar-row .t{flex:1}.bar-row .t small{display:block;color:#6b665c;font-size:12.5px}
+.bar-row .t{flex:1}.bar-row .t small{display:block;color:var(--soft);font-size:13px}
 .bar-row .p{font-weight:600}
 .barlabel{opacity:0;animation:barIn .5s ease forwards;background:var(--accent);color:#fff;font:600 12px "DM Sans",Arial;padding:3px 7px;white-space:nowrap;transform:translate(-50%,-50%);display:inline-block}
 @keyframes barIn{from{opacity:0;margin-top:6px}to{opacity:1;margin-top:0}}
@@ -262,15 +278,15 @@ body.app .foot{opacity:1}
 <script src="lib/maplibre-gl.js"></script>
 <script src="lib/leaflet-maplibre-gl.js"></script>
 <script src="lib/ort.min.js"></script>
-<script src="data/places.js?v=10"></script>
-<script src="data/rules.js?v=10"></script>
-<script src="data/busstops.js?v=10"></script>
-<script src="data/transit.js?v=10"></script>
-<script src="data/barrios.js?v=10"></script>
-<script src="data/green.js?v=10"></script>
-<script src="model/features.js?v=10"></script>
-<script src="strings.js?v=10"></script>
-<script src="understand.js?v=10"></script>
+<script src="data/places.js?v=11"></script>
+<script src="data/rules.js?v=11"></script>
+<script src="data/busstops.js?v=11"></script>
+<script src="data/transit.js?v=11"></script>
+<script src="data/barrios.js?v=11"></script>
+<script src="data/green.js?v=11"></script>
+<script src="model/features.js?v=11"></script>
+<script src="strings.js?v=11"></script>
+<script src="understand.js?v=11"></script>
 <script>
 // ---------- language ----------
 // the page is in English and Spanish (German sentences are still understood by the word rules)
@@ -444,6 +460,17 @@ function personal(h,prof,sp){
   return W?[s/W,cov/W]:[0,0];
 }
 const bestLayer=L.layerGroup().addTo(map);
+// letter colour on a coloured circle: white when it reaches 3:1 (the minimum for icons), else ink (yellow and orange)
+const fg=hex=>{const h=(hex||'#888').replace('#','');const l=[0,2,4].map(i=>{let v=parseInt(h.substr(i,2),16)/255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});
+  const L_=.2126*l[0]+.7152*l[1]+.0722*l[2];return 1.05/(L_+.05)>=3?'#fff':'#1c1b18';};
+const reduceMotion=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+// map labels that would cover each other: keep the first one, hide the rest (the list on the right still has them all)
+function declutter(){
+  const tips=[...document.querySelectorAll('.leaflet-tooltip.poi')], kept=[];
+  for(const el of tips){el.style.visibility='';const r=el.getBoundingClientRect();
+    if(kept.some(k=>r.left<k.right+4&&r.right>k.left-4&&r.top<k.bottom+2&&r.bottom>k.top-2))el.style.visibility='hidden';else kept.push(r);}
+}
+map.on('zoomend moveend',()=>requestAnimationFrame(declutter));
 // the zone is drawn as SVG so its outline can be animated
 map.createPane('zone'); map.getPane('zone').style.zIndex=405;
 const zoneRenderer=L.svg({pane:'zone',padding:0.5});
@@ -466,6 +493,7 @@ function zoneOutline(top){
 // the outline draws itself, then the inside fills in
 function animateZone(zone){
   const el=zone.getElement(); if(!el)return;
+  if(reduceMotion){el.style.fillOpacity=.16;return;}
   let len=1; try{len=el.getTotalLength();}catch(e){}
   el.style.transition='none'; el.style.strokeDasharray=len; el.style.strokeDashoffset=len; el.style.fillOpacity=0;
   el.getBoundingClientRect();
@@ -502,7 +530,7 @@ function showBest(){
   const ll=top.map(h=>[h.la,h.lo]);
   let drawn=false; const draw=()=>{if(drawn)return;drawn=true;animateZone(zone);labels();};
   map.once('moveend',()=>setTimeout(draw,50)); setTimeout(draw,1600);
-  if(ll.length)map.flyToBounds(L.latLngBounds(ll).pad(0.15),wide()?{duration:1,paddingTopLeft:[340,60],paddingBottomRight:[380,20]}:{duration:1,paddingTopLeft:[10,70],paddingBottomRight:[10,Math.round(window.innerHeight*0.55)]});
+  if(ll.length)map.flyToBounds(L.latLngBounds(ll).pad(0.15),wide()?{animate:!reduceMotion,duration:1,paddingTopLeft:[340,60],paddingBottomRight:[380,20]}:{animate:!reduceMotion,duration:1,paddingTopLeft:[10,70],paddingBottomRight:[10,Math.round(window.innerHeight*0.55)]});
   document.body.classList.remove('leftOpen'); document.body.classList.add('hasResult');
 }
 document.getElementById('bestBtn').onclick=showBest;
@@ -563,7 +591,7 @@ function renderUnderstood(){
   const paceWhy=p.paceWhy==='llm'?t('paceLLM'):p.paceWhy?t('paceBecause',{w:esc(p.paceWhy)}):t('paceNormal');
   h+=`<div class="urow"><span class="letter" style="background:var(--ink)">🚶</span><span><span class="k">${p.speed} km/h</span><span class="w">${paceWhy}</span></span></div>`;
   if(p.caring)h+=`<div class="note">${t('caring')}</div>`;
-  for(const n of p.needs)h+=`<div class="urow"><span class="letter" style="background:${COLOR[n]||'#888'}">${SHORT[n]||''}</span><span><span class="k">${esc(needName(n))}</span><span class="w">${whyText(p.why&&p.why[n])}</span></span>${n==='super'?'':`<button class="x" data-rm="${n}" title="${t('remove')}">✕</button>`}</div>`;
+  for(const n of p.needs)h+=`<div class="urow"><span class="letter" style="background:${COLOR[n]||'#888'};color:${fg(COLOR[n]||'#888')}">${SHORT[n]||''}</span><span><span class="k">${esc(needName(n))}</span><span class="w">${whyText(p.why&&p.why[n])}</span></span>${n==='super'?'':`<button class="x" data-rm="${n}" title="${t('remove')}">✕</button>`}</div>`;
   for(const k of p.prefs.like||[])h+=`<div class="urow"><span class="letter" style="background:var(--accent)">♥</span><span><span class="k">${t('likes')}: ${esc(kindName(k))}</span></span><button class="x" data-rml="${esc(k)}">✕</button></div>`;
   for(const k of p.prefs.dislike||[])h+=`<div class="urow"><span class="letter" style="background:var(--bad)">✕</span><span><span class="k">${t('dislikes')}: ${esc(kindName(k))}</span></span><button class="x" data-rmd="${esc(k)}">✕</button></div>`;
   if((p.unknown||[]).length)h+=`<div class="note">${t('noData',{list:p.unknown.map(esc).join(', ')})}</div>`;
@@ -577,7 +605,7 @@ const ADDABLE=['super','pharm','gp','paed','school','park','sport','culture','un
 function renderNeeds(){
   const p=PROFILES[current];
   const custom=current==='custom';
-  let h=needsOf(p).map(n=>`<span class="need"><span class="letter" style="background:${COLOR[n]||'#888'}">${SHORT[n]||''}</span>${esc(needName(n))}${n==='mine'||(custom)?'':`<button data-x="${n}" title="${t('remove')}">✕</button>`}</span>`).join('');
+  let h=needsOf(p).map(n=>`<span class="need"><span class="letter" style="background:${COLOR[n]||'#888'};color:${fg(COLOR[n]||'#888')}">${SHORT[n]||''}</span>${esc(needName(n))}${n==='mine'||(custom)?'':`<button data-x="${n}" title="${t('remove')}">✕</button>`}</span>`).join('');
   if(!custom){h+=(p.prefs&&(p.prefs.like||[]).length?`<span class="need pref">♥ ${p.prefs.like.map(k=>esc(kindName(k))).join(', ')}</span>`:'')+(p.prefs&&(p.prefs.dislike||[]).length?`<span class="need pref no">✕ ${p.prefs.dislike.map(k=>esc(kindName(k))).join(', ')}</span>`:'');}
   const left=ADDABLE.filter(n=>!p.needs.includes(n)&&!(n==='gp'&&p.needs.includes('gp_paed')));
   h+=`<select class="add" id="addNeed"><option value="">${t('addNeed')}</option>${left.map(n=>`<option value="${n}">${esc(needName(n))}</option>`).join('')}</select>`;
@@ -628,23 +656,23 @@ function showPoint(ll,quiet){
     for(const S of [A,B])L.circleMarker([S.la,S.lo],{renderer:poiRenderer,pane:'pois',radius:4,color:'#1c1b18',weight:1.5,fillColor:'#fff',fillOpacity:1}).bindTooltip(esc(S.name),{className:'poi'}).addTo(poiLayer);};
   for(const need of needsOf(prof)){
     const delay=quiet?'style="opacity:1;transform:none;animation:none"':`style="animation-delay:${(k++)*60}ms"`;
-    if(noData(need,ll.lat,ll.lng)){rows+=`<div class="row" ${delay}><div class="ic" style="background:${COLOR[need]}">${SHORT[need]}</div><div class="t"><b>${esc(needName(need))}</b><small>${t('noArea')}</small></div><div class="m na">–</div></div>`;continue;}
+    if(noData(need,ll.lat,ll.lng)){rows+=`<div class="row" ${delay}><div class="ic" style="background:${COLOR[need]};color:${fg(COLOR[need])}">${SHORT[need]}</div><div class="t"><b>${esc(needName(need))}</b><small>${t('noArea')}</small></div><div class="m na">–</div></div>`;continue;}
     if(need==='mine'){n++;const {m,via}=reachTime(Math.hypot(x-myPlace.x,y-myPlace.y),'mine',prof,sp,stops),good=within(m);if(good)ok++;else missing.push({name:needName('mine'),m});
       facts.push({need:needName('mine'),nearest:myPlace.name,minutes:Math.round(m),within15:good,by:via?'bus '+TR.l[via.l]:'foot'});
       drawVia(via,[myPlace.la,myPlace.lo],COLOR.mine);
-      rows+=`<div class="row" ${delay}><div class="ic" style="background:${COLOR.mine}">★</div><div class="t"><b>${esc(needName('mine'))}</b><small>${esc(myPlace.name)}</small>${viaTxt(via)}</div><div class="m ${good?'ok':'miss'}">${good?'✓':'✕'} ${Math.round(m)} min</div></div>`;continue;}
+      rows+=`<div class="row" ${delay}><div class="ic" style="background:${COLOR.mine};color:${fg(COLOR.mine)}">★</div><div class="t"><b>${esc(needName('mine'))}</b><small>${esc(myPlace.name)}</small>${viaTxt(via)}</div><div class="m ${good?'ok':'miss'}">${good?'✓':'✕'} ${Math.round(m)} min</div></div>`;continue;}
     n++; let [best,bd]=nearest(x,y,need,prof);
     const {m,via}=reachTime(bd,need,prof,sp,stops); if(via)best=nearest(ST[via.b].x,ST[via.b].y,need,prof)[0];
     for(const p of P) if(catsFor(need).includes(p.cat)&&placeOK(p,need,prof)&&need!=='food'){const d=Math.hypot(p.x-x,p.y-y);if(d<=reach&&p!==best)L.circleMarker([p.la,p.lo],{renderer:poiRenderer,pane:'pois',radius:4.5,color:'#fff',weight:1.2,fillColor:COLOR[need],fillOpacity:.95}).bindTooltip(esc(p.name),{className:'poi'}).addTo(poiLayer);}
     const good=within(m);
     facts.push({need:needName(need),nearest:best?best.name:null,minutes:isFinite(m)?Math.round(m):null,within15:good,by:via?'bus '+TR.l[via.l]:'foot'});
     if(best)drawVia(via,[best.la,best.lo],COLOR[need]);
-    if(best){const mk=L.marker([best.la,best.lo],{pane:'pois',icon:L.divIcon({className:'',html:`<div class="mk" style="background:${COLOR[need]}">${SHORT[need]}</div>`,iconSize:[26,26],iconAnchor:[13,13]})})
+    if(best){const mk=L.marker([best.la,best.lo],{pane:'pois',icon:L.divIcon({className:'',html:`<div class="mk" style="background:${COLOR[need]};color:${fg(COLOR[need])}">${SHORT[need]}</div>`,iconSize:[26,26],iconAnchor:[13,13]})})
       .bindTooltip(`${esc(best.name)} · ${Math.round(m)} min`,{permanent:wide(),direction:'right',offset:[14,0],className:'poi'}).addTo(poiLayer);}
     if(good)ok++; else missing.push({name:needName(need),m});
     const liked=best&&KIND_OF[best.cat]?best.kind.filter(z=>KIND_OF[best.cat].includes(z)).slice(0,2):[];
     const likedMine=liked.filter(z=>(prof.prefs&&prof.prefs.like||[]).includes(z));
-    rows+=`<div class="row" ${delay}><div class="ic" style="background:${COLOR[need]}">${SHORT[need]}</div><div class="t"><b>${esc(needName(need))}</b><small>${best?esc(best.name)+(liked.length?' · '+liked.map(kindName).join(', '):''):(hasPrefs(prof,need)?t('noMatch'):'')}</small>${likedMine.length?`<i>${t('likedTag',{k:likedMine.map(kindName).join(', ')})}</i>`:''}${viaTxt(via)}${best?`<i>${aiLine(best)}</i>`:''}</div><div class="m ${good?'ok':'miss'}">${isFinite(m)?(good?'✓ ':'✕ ')+Math.round(m)+' min':'–'}</div></div>`;
+    rows+=`<div class="row" ${delay}><div class="ic" style="background:${COLOR[need]};color:${fg(COLOR[need])}">${SHORT[need]}</div><div class="t"><b>${esc(needName(need))}</b><small>${best?esc(best.name)+(liked.length?' · '+liked.map(kindName).join(', '):''):(hasPrefs(prof,need)?t('noMatch'):'')}</small>${likedMine.length?`<i>${t('likedTag',{k:likedMine.map(kindName).join(', ')})}</i>`:''}${viaTxt(via)}${best?`<i>${aiLine(best)}</i>`:''}</div><div class="m ${good?'ok':'miss'}">${isFinite(m)?(good?'✓ ':'✕ ')+Math.round(m)+' min':'–'}</div></div>`;
   }
   const d={};for(const c of ALLCATS)d[c]=Infinity;for(const q of P){if(q.snack)continue;const dd=Math.hypot(q.x-x,q.y-y);if(dd<d[q.cat])d[q.cat]=dd;}
   const others=Object.entries(PROFILES).map(([key,p])=>{const [a,b]=share(d,p,ll.lat,ll.lng,x,y,stops);
@@ -656,11 +684,13 @@ function showPoint(ll,quiet){
    <div class="missing ${missing.length?'':'good'}">${missing.length?'<b>'+t('missing')+'</b> '+missing.map(z=>esc(lc(z.name))).join(', ')+'.':t('allGood')}</div>
    <div class="rows">${rows}</div>
    <h2>${t('sameOther')}</h2>${others}
-   <div class="explain"><button class="go" id="explain" style="padding:9px 14px;font-size:14px">${t('explainBtn')}</button><div id="explainOut" class="aiout"></div></div>
+   <div class="explain"><button class="go" id="explain" style="padding:9px 14px;font-size:14px">${t('explainBtn')}</button><button class="ex" id="bestBtn2">${t('bestShort')}</button><div id="explainOut" class="aiout"></div></div>
    <p class="caveat">${t(mode==='bus'?'caveatBus':'caveat')}</p>`;
   requestAnimationFrame(()=>document.querySelectorAll('.bar i').forEach(i=>i.style.width=i.dataset.w+'%'));
   window.LAST={lang:LANG,profile:profName(current),speed_kmh:sp,mode,score:`${ok}/${n}`,facts,missing:missing.map(z=>z.name)};
   document.getElementById('explain').onclick=()=>explain(ok,n,facts,missing);
+  document.getElementById('bestBtn2').onclick=showBest;
+  requestAnimationFrame(declutter);
   document.body.classList.add('hasResult');
 }
 // lines along the streets (OSRM servers of the FOSSGIS / openstreetmap.de project).
@@ -734,7 +764,7 @@ document.getElementById('handle').onclick=()=>document.body.classList.toggle('sh
 
 // ---------- our classifier in the browser ----------
 let session=null, meta=null;
-async function loadModel(){ort.env.wasm.numThreads=1;meta=await (await fetch('model/model.json?v=10')).json();session=await ort.InferenceSession.create('model/classifier.onnx?v=10');}
+async function loadModel(){ort.env.wasm.numThreads=1;meta=await (await fetch('model/model.json?v=11')).json();session=await ort.InferenceSession.create('model/classifier.onnx?v=11');}
 const CLASS_KEY={'Cultura y ocio':'culture','Deporte':'sport','Farmacia':'pharm','Guardería o colegio':'school','Médico de cabecera':'gp','No sirve':'none','Otro médico o salud':'health','Parque o zona de juegos':'park','Pediatra':'paed','Supermercado':'super','Universidad':'uni'};
 document.getElementById('classify').onclick=async()=>{
   const out=document.getElementById('pred'); const name=document.getElementById('pname').value.trim();
@@ -769,6 +799,6 @@ document.getElementById('introForm').onsubmit=async(e)=>{
 window.App={t,SPORT_KINDS,FOOD_KINDS,addProfile(p){p.name='You';PROFILES.custom=p;current='custom';refresh();}};
 applyLang(); drawStar(); drawHexes();
 </script>
-<script type="module" src="ai.js?v=10"></script>
+<script type="module" src="ai.js?v=11"></script>
 </body>
 </html>
