@@ -298,11 +298,29 @@ details{border-top:1px solid var(--line)}summary{font-family:var(--serif);font-w
 #banner button{border-radius:999px}
 #menuBtn{border-radius:999px}
 /* intro: eyebrow, two-tone title, pill button, numbered examples, an arc with dots */
-#intro{background:var(--bg)}
-#intro:before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(21,21,21,.10) 1px,transparent 1px);background-size:18px 18px;opacity:.6}
-.hero{width:min(1000px,92vw);border-top:0;padding:0}
-.hero:before{content:"";position:absolute;right:-160px;top:-20px;width:360px;height:360px;border-radius:50%;border:1px solid #cfcac0;pointer-events:none}
-.hero:after{content:"";position:absolute;right:195px;top:155px;width:9px;height:9px;border-radius:50%;background:var(--ink);box-shadow:180px 180px 0 0 var(--ink)}
+/* intro: a cream wash with very soft blue light, and a round window onto the real map of Aachen
+   (the map with its blue coverage clouds is already behind the intro; the wash leaves a hole) */
+#intro{--lx:79vw;--ly:50vh;--lr:min(16vw,29vh);background:transparent}
+#intro h1,#intro .search,#intro .chips,#intro .sub{max-width:min(720px,52vw)}
+@media (max-width:1100px){#intro h1,#intro .search,#intro .chips,#intro .sub{max-width:none}}
+#intro:before{content:"";position:absolute;inset:0;z-index:0;
+  background:
+    radial-gradient(55vw 45vh at 8% 105%,rgba(156,199,236,.30),transparent 70%),
+    radial-gradient(45vw 40vh at 100% 0%,rgba(174,181,242,.18),transparent 70%),
+    radial-gradient(35vw 30vh at 40% 10%,rgba(246,226,196,.45),transparent 70%),
+    #f3f1ec;
+  -webkit-mask:radial-gradient(circle var(--lr) at var(--lx) var(--ly),transparent 99.5%,#000 100%);
+          mask:radial-gradient(circle var(--lr) at var(--lx) var(--ly),transparent 99.5%,#000 100%)}
+#intro:after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background-image:radial-gradient(rgba(21,21,21,.09) 1px,transparent 1px);background-size:18px 18px;
+  -webkit-mask:radial-gradient(circle var(--lr) at var(--lx) var(--ly),transparent 99.5%,#000 100%);mask:radial-gradient(circle var(--lr) at var(--lx) var(--ly),transparent 99.5%,#000 100%)}
+.hero,#intro .langs{z-index:2}
+.hero{width:min(1000px,92vw);border-top:0;padding:0;margin-right:auto;margin-left:max(4vw,calc(50vw - 560px))}
+.lens{position:absolute;z-index:1;left:calc(var(--lx) - var(--lr));top:calc(var(--ly) - var(--lr));width:calc(var(--lr) * 2);height:calc(var(--lr) * 2);border-radius:50%;pointer-events:none;
+  background:linear-gradient(170deg,rgba(243,241,236,.35),rgba(243,241,236,0) 45%,rgba(156,199,236,.28));box-shadow:inset 0 0 0 1px rgba(21,21,21,.18),0 30px 80px rgba(60,80,110,.12)}
+.lens i{position:absolute;width:9px;height:9px;border-radius:50%;background:var(--ink);left:-4.5px;top:calc(50% - 4.5px)}
+.lens i+i{left:calc(50% - 4.5px);top:auto;bottom:-4.5px}
+.lens span{position:absolute;left:50%;bottom:-34px;transform:translateX(-50%);white-space:nowrap;font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--soft)}
+@media (max-width:1100px){.lens{display:none}#intro:before,#intro:after{-webkit-mask:none;mask:none}.hero{margin:0 auto}}
 .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--soft);margin:0 0 18px}
 h1{font-family:var(--serif);font-weight:500;font-size:clamp(44px,6.6vw,84px);letter-spacing:-.045em;line-height:.98;max-width:720px}
 h1 em{font-style:normal;color:#a8a49a}
@@ -314,7 +332,6 @@ h1 em{font-style:normal;color:#a8a49a}
 .chip:after{content:"\2192";margin-left:auto;color:var(--soft)}
 .chip:hover{background:transparent;color:var(--ink)}.chip:hover:after{color:var(--ink);transform:translateX(3px)}
 .hint a{color:var(--ink)}
-@media (max-width:1100px){.hero:before,.hero:after{display:none}}
 @media (max-width:760px){
   .score b{font-size:60px}
   #left{border-radius:0 18px 18px 0}#right{border-radius:18px 18px 0 0}
@@ -327,6 +344,7 @@ h1 em{font-style:normal;color:#a8a49a}
 
 <!-- intro -->
 <section id="intro">
+  <div class="lens" aria-hidden="true"><i></i><i></i><span>Aachen · 50.78° N 6.08° E</span></div>
   <div class="langs" data-langs></div>
   <div class="hero">
     <p class="eyebrow" data-t="eyebrow"></p>
@@ -401,15 +419,15 @@ h1 em{font-style:normal;color:#a8a49a}
 <script src="lib/maplibre-gl.js"></script>
 <script src="lib/leaflet-maplibre-gl.js"></script>
 <script src="lib/ort.min.js"></script>
-<script src="data/places.js?v=14"></script>
-<script src="data/rules.js?v=14"></script>
-<script src="data/busstops.js?v=14"></script>
-<script src="data/transit.js?v=14"></script>
-<script src="data/barrios.js?v=14"></script>
-<script src="data/green.js?v=14"></script>
-<script src="model/features.js?v=14"></script>
-<script src="strings.js?v=14"></script>
-<script src="understand.js?v=14"></script>
+<script src="data/places.js?v=15"></script>
+<script src="data/rules.js?v=15"></script>
+<script src="data/busstops.js?v=15"></script>
+<script src="data/transit.js?v=15"></script>
+<script src="data/barrios.js?v=15"></script>
+<script src="data/green.js?v=15"></script>
+<script src="model/features.js?v=15"></script>
+<script src="strings.js?v=15"></script>
+<script src="understand.js?v=15"></script>
 <script>
 // ---------- language ----------
 // the page is in English and Spanish (German sentences are still understood by the word rules)
@@ -490,6 +508,13 @@ function nearest(x,y,need,prof){let best=null,bd=Infinity;for(const p of P)if(ca
 
 // ---------- map ----------
 const map=L.map('map',{preferCanvas:true,zoomControl:false}).setView(CENTER,13);
+// while the intro is open, move the map so the city centre sits in the round window
+function fitLens(){
+  if(!document.getElementById('intro')||window.innerWidth<=1100)return;
+  const W=window.innerWidth,H=window.innerHeight;
+  map.setView(CENTER,12.6,{animate:false}); map.panBy([-(0.79*W-W/2),-(0.50*H-H/2)],{animate:false});
+}
+fitLens(); window.addEventListener('resize',fitLens);
 L.control.zoom({position:'bottomright'}).addTo(map);
 let glMap=null, glReady=false;
 const CLOUD_OPACITY=0.85;
@@ -892,7 +917,7 @@ document.getElementById('handle').onclick=()=>document.body.classList.toggle('sh
 
 // ---------- our classifier in the browser ----------
 let session=null, meta=null;
-async function loadModel(){ort.env.wasm.numThreads=1;meta=await (await fetch('model/model.json?v=14')).json();session=await ort.InferenceSession.create('model/classifier.onnx?v=14');}
+async function loadModel(){ort.env.wasm.numThreads=1;meta=await (await fetch('model/model.json?v=15')).json();session=await ort.InferenceSession.create('model/classifier.onnx?v=15');}
 const CLASS_KEY={'Cultura y ocio':'culture','Deporte':'sport','Farmacia':'pharm','Guardería o colegio':'school','Médico de cabecera':'gp','No sirve':'none','Otro médico o salud':'health','Parque o zona de juegos':'park','Pediatra':'paed','Supermercado':'super','Universidad':'uni'};
 document.getElementById('classify').onclick=async()=>{
   const out=document.getElementById('pred'); const name=document.getElementById('pname').value.trim();
@@ -909,6 +934,7 @@ document.getElementById('classify').onclick=async()=>{
 // ---------- intro ----------
 function enterApp(){
   document.getElementById('intro').classList.add('gone');
+  window.removeEventListener('resize',fitLens); map.setView(CENTER,13,{animate:false});
   document.body.classList.add('app');
   setTimeout(()=>{const i=document.getElementById('intro');if(i)i.remove();},1000);
 }
@@ -927,6 +953,6 @@ document.getElementById('introForm').onsubmit=async(e)=>{
 window.App={t,SPORT_KINDS,FOOD_KINDS,addProfile(p){p.name='You';PROFILES.custom=p;current='custom';refresh();}};
 applyLang(); drawStar(); drawHexes();
 </script>
-<script type="module" src="ai.js?v=14"></script>
+<script type="module" src="ai.js?v=15"></script>
 </body>
 </html>
