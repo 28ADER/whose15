@@ -6,7 +6,7 @@
 <title>Whose 15 minutes? · Aachen</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="lib/leaflet.css">
 <link rel="stylesheet" href="lib/maplibre-gl.css">
 <style>
@@ -197,6 +197,129 @@ body.app .foot{opacity:1}
 .bar-row .p{font-weight:600}
 .barlabel{opacity:0;animation:barIn .5s ease forwards;background:var(--accent);color:#fff;font:600 12px "DM Sans",Arial;padding:3px 7px;white-space:nowrap;transform:translate(-50%,-50%);display:inline-block}
 @keyframes barIn{from{opacity:0;margin-top:6px}to{opacity:1;margin-top:0}}
+
+/* =====================================================================
+   SOFT GRID THEME: warm cream paper, hairline grey grid, a clean grotesk, small mono tags,
+   pill buttons, two-tone titles, pastel category colours.
+   Easier to read than the Swiss version: sentence-case titles, fewer black blocks.
+   It sits on top of the rules above and only changes how things look.
+   ===================================================================== */
+:root{
+  --ink:#151515; --soft:#5b5a55; --faint:#63625c; --line:#e2ded5; --hair:#e9e5dc;
+  --bg:#f3f1ec; --card:#fbfaf7; --grey:#efece5;
+  --accent:#151515; --accentSoft:#efece5; --good:#2f6b46; --bad:#b9462f;
+  --serif:"Inter Tight","Helvetica Neue",Arial,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+html,body{font-family:"Inter Tight","Helvetica Neue",Arial,sans-serif;letter-spacing:0;background:var(--bg)}
+/* faint dot grid behind everything, like the reference pages */
+#map:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:399;background-image:radial-gradient(rgba(21,21,21,.10) 1px,transparent 1px);background-size:18px 18px;mix-blend-mode:multiply;opacity:.5}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 1px 0 rgba(0,0,0,.02),0 12px 40px rgba(40,36,28,.08)}
+#left{padding:22px}#right{padding:22px 22px}
+.brand{font-family:var(--serif);font-weight:600;font-size:24px;letter-spacing:-.035em;line-height:1.02}
+.brand em{font-style:normal;color:#9a968c}
+/* section titles: small mono number + plain sentence */
+#left{counter-reset:sec}
+h2{counter-increment:sec;display:flex;align-items:baseline;gap:10px;margin:24px 0 10px;padding-top:14px;border-top:1px solid var(--line);
+   font-family:var(--serif);font-size:14px;font-weight:600;letter-spacing:-.01em;text-transform:none;color:var(--ink)}
+#left h2:before{content:counter(sec,decimal-leading-zero);font-family:var(--mono);font-size:11px;font-weight:400;color:#9a968c}
+#result>h2:first-child{border-top:0;padding-top:0;margin-top:0;font-family:var(--mono);font-size:11px;font-weight:400;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+.small{color:var(--soft)}
+/* buttons: black pills with an arrow, light pills for the second choice */
+.go{border-radius:999px;background:var(--ink);color:#fff;font-weight:500;font-size:14px;letter-spacing:0}
+.go:hover{background:#333}
+.go.best{border-radius:999px;text-align:left;display:flex;justify-content:space-between;align-items:center;padding:13px 18px}
+.ex{border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);font-weight:500}
+.ex:hover{border-color:var(--ink);background:#fff;color:var(--ink)}
+/* segmented control: light track, the chosen one is a black pill */
+.seg,.langs{border:0;border-radius:999px;background:var(--grey);padding:3px;gap:2px}
+.seg button,.langs button{border-radius:999px;font-weight:500;color:var(--soft)}
+.seg button.on,.langs button.on{background:var(--ink);color:#fff}
+/* who are you */
+.profiles{border:0;gap:6px}
+.prof{border:1px solid var(--line)!important;border-radius:12px;background:#fff;font-weight:500}
+.prof:hover{border-color:var(--ink)!important}
+.prof.on{background:var(--ink);color:#fff;border-color:var(--ink)!important}
+/* inputs */
+.mini,.search{border:1px solid var(--line);border-radius:999px;background:#fff;padding-left:16px;overflow:hidden}
+.mini .go,.search .go{margin:4px}
+.search:focus-within,.mini:focus-within{border-color:var(--ink);box-shadow:none}
+select,.model input{border-radius:10px;border:1px solid var(--line);background:#fff}
+input[type=range]{accent-color:var(--ink)}
+/* cards inside */
+.understood{border:0;border-radius:16px;background:var(--grey)}
+.understood h3{font-family:var(--serif);font-weight:600;font-size:16px;letter-spacing:-.02em}
+.urow{border-top:1px solid var(--line)}
+.tag{font-family:var(--mono);font-size:10px;border:1px solid var(--ink);color:var(--ink);padding:1px 5px;letter-spacing:.06em;border-radius:0}
+.need{border:1px solid var(--line);border-radius:999px;background:#fff;padding:3px 8px}
+.warn{border-left:0;border-radius:12px;background:var(--grey);color:var(--ink)}
+.missing{border-left:0;border-radius:12px;background:#f7e7e1;color:#8a2f1d}
+.missing.good{background:#e7f0e8;color:#24543a}
+details{border-top:1px solid var(--line)}summary{font-family:var(--serif);font-weight:600;font-size:15px}
+.note,.caveat{font-size:12.5px}
+.letter,.row .ic,.mk{box-shadow:0 0 0 1px rgba(21,21,21,.55)}
+/* the score: big figure, grey total, one dot per need on a line */
+.score{display:flex;align-items:flex-end;gap:14px;margin:6px 0 4px}
+.score b{font-family:var(--serif);font-weight:500;font-size:76px;letter-spacing:-.06em;line-height:.85;color:var(--ink)!important}
+.score b small{font-size:.5em;color:#a8a49a;letter-spacing:-.03em;margin-left:2px}
+.score span{font-size:14px;color:var(--soft);padding-bottom:6px}
+.steps{display:grid;grid-template-columns:repeat(var(--n),1fr);position:relative;margin:16px 0 14px}
+.steps:before{content:"";position:absolute;left:6px;right:6px;top:6px;height:1px;background:#c9c5bb}
+.st{position:relative;min-width:0}
+.st i{display:block;width:13px;height:13px;border-radius:50%;border:1.5px solid #a8a49a;background:var(--card);position:relative}
+.st.on i{background:var(--ink);border-color:var(--ink)}
+.st span{display:block;font-family:var(--mono);font-size:10px;color:#9a968c;margin-top:8px}
+.st em{display:block;font-style:normal;font-size:11.5px;line-height:1.2;color:var(--ink);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:4px}
+.st:not(.on) em{color:var(--bad)}
+/* result rows */
+.row{border-bottom:1px solid var(--line)}
+.row .t b{font-weight:600;font-size:15.5px;letter-spacing:-.01em}
+.row .t i{font-family:var(--mono);font-style:normal;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .m{font-weight:600}
+.ok{color:var(--good)}.miss{color:var(--bad)}
+/* other people: dot on a rail */
+.bar{height:9px;background:linear-gradient(#c9c5bb,#c9c5bb) center/100% 1px no-repeat;overflow:visible}
+.bar i{height:9px;background:none!important;position:relative}
+.bar i:after{content:"";position:absolute;right:-4px;top:0;width:9px;height:9px;border-radius:50%;background:var(--ink)}
+.cmp.me .bar i:after{background:var(--bad)}
+.aiout{font-family:var(--serif);font-size:18px;line-height:1.4;letter-spacing:-.02em}
+.via{font-family:var(--mono);font-size:11px;color:var(--soft)}
+.bar-row{border-bottom:1px solid var(--line)}
+.bar-row .n{font-family:var(--serif);font-weight:500;font-size:26px;color:#a8a49a;letter-spacing:-.04em}
+/* map bits */
+#addr form{border:1px solid var(--line);border-radius:999px;background:var(--card);box-shadow:0 8px 30px rgba(40,36,28,.08);overflow:hidden;padding-left:16px}
+#addr button{border-radius:999px;margin:4px;width:40px;background:var(--ink)}
+#addrList{border-radius:14px;border:1px solid var(--line);margin-top:6px;overflow:hidden}
+.leaflet-control-zoom{border:1px solid var(--line)!important;border-radius:12px!important}
+.leaflet-tooltip.poi{border:1px solid var(--line);border-radius:999px;background:#fff;padding:3px 10px;box-shadow:0 4px 14px rgba(40,36,28,.10);font-weight:500}
+.barlabel{border-radius:999px;background:var(--ink);font-family:"Inter Tight",sans-serif!important;font-weight:500;padding:4px 10px}
+.foot{border-radius:999px;background:var(--card);border:1px solid var(--line)}
+#banner{border-radius:999px;padding:8px 8px 8px 18px}
+#banner button{border-radius:999px}
+#menuBtn{border-radius:999px}
+/* intro: eyebrow, two-tone title, pill button, numbered examples, an arc with dots */
+#intro{background:var(--bg)}
+#intro:before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(21,21,21,.10) 1px,transparent 1px);background-size:18px 18px;opacity:.6}
+.hero{width:min(1000px,92vw);border-top:0;padding:0}
+.hero:before{content:"";position:absolute;right:-160px;top:-20px;width:360px;height:360px;border-radius:50%;border:1px solid #cfcac0;pointer-events:none}
+.hero:after{content:"";position:absolute;right:195px;top:155px;width:9px;height:9px;border-radius:50%;background:var(--ink);box-shadow:180px 180px 0 0 var(--ink)}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--soft);margin:0 0 18px}
+h1{font-family:var(--serif);font-weight:500;font-size:clamp(44px,6.6vw,84px);letter-spacing:-.045em;line-height:.98;max-width:720px}
+h1 em{font-style:normal;color:#a8a49a}
+.sub{font-size:17px;color:var(--soft);max-width:520px}
+.search{max-width:720px}
+.chips{counter-reset:ch;display:block;margin-top:26px;max-width:720px;border-top:1px solid var(--line)}
+.chip{counter-increment:ch;display:flex;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:12px 2px;font-size:15px;color:var(--ink);text-align:left}
+.chip:before{content:counter(ch,decimal-leading-zero);width:56px;flex:none;font-family:var(--mono);font-size:11px;color:#9a968c;padding-top:3px}
+.chip:after{content:"\2192";margin-left:auto;color:var(--soft)}
+.chip:hover{background:transparent;color:var(--ink)}.chip:hover:after{color:var(--ink);transform:translateX(3px)}
+.hint a{color:var(--ink)}
+@media (max-width:1100px){.hero:before,.hero:after{display:none}}
+@media (max-width:760px){
+  .score b{font-size:60px}
+  #left{border-radius:0 18px 18px 0}#right{border-radius:18px 18px 0 0}
+  .handle span{height:4px;border-radius:99px;background:#c9c5bb}
+}
 </style>
 </head>
 <body>
@@ -278,15 +401,15 @@ body.app .foot{opacity:1}
 <script src="lib/maplibre-gl.js"></script>
 <script src="lib/leaflet-maplibre-gl.js"></script>
 <script src="lib/ort.min.js"></script>
-<script src="data/places.js?v=11"></script>
-<script src="data/rules.js?v=11"></script>
-<script src="data/busstops.js?v=11"></script>
-<script src="data/transit.js?v=11"></script>
-<script src="data/barrios.js?v=11"></script>
-<script src="data/green.js?v=11"></script>
-<script src="model/features.js?v=11"></script>
-<script src="strings.js?v=11"></script>
-<script src="understand.js?v=11"></script>
+<script src="data/places.js?v=14"></script>
+<script src="data/rules.js?v=14"></script>
+<script src="data/busstops.js?v=14"></script>
+<script src="data/transit.js?v=14"></script>
+<script src="data/barrios.js?v=14"></script>
+<script src="data/green.js?v=14"></script>
+<script src="model/features.js?v=14"></script>
+<script src="strings.js?v=14"></script>
+<script src="understand.js?v=14"></script>
 <script>
 // ---------- language ----------
 // the page is in English and Spanish (German sentences are still understood by the word rules)
@@ -315,7 +438,8 @@ function applyLang(){
 const SHORT={mine:'★',food:'Fo',super:'S',pharm:'+',uni:'U',sport:'Sp',culture:'C',bus:'B',school:'K',park:'P',gp:'Dr',gp_paed:'Dr',paed:'Pd',bakery:'Ba',post:'Po'};
 const NEED_CATS={gp_paed:['gp','paed']};
 const catsFor=n=>NEED_CATS[n]||[n];
-const COLOR={mine:'#1f3a5f',food:'#e08a00',super:'#e2472f',pharm:'#0f9d6b',uni:'#0e8fb0',sport:'#7048d8',culture:'#8a5a3c',bus:'#5b6472',school:'#c49a00',park:'#5aa02c',gp:'#d6336c',gp_paed:'#d6336c',paed:'#d6336c',bakery:'#a86a1f',post:'#d4a800'};
+// pastel cream palette: soft but still different from each other; a thin dark ring keeps them visible on the map
+const COLOR={mine:'#1c1c1c',super:'#f0a58c',food:'#f4c77b',bakery:'#e6cf9c',pharm:'#93d0b0',gp:'#ee9fb6',gp_paed:'#ee9fb6',paed:'#d6b6ee',uni:'#9cc7ec',sport:'#aeb5f2',culture:'#d9b39b',bus:'#c3c8d0',school:'#efdf8c',park:'#b6d99a',post:'#a6d6d6'};
 const BUS=window.BUSSTOPS||[];
 const BUSBOX=BUS.length?{s:Math.min(...BUS.map(b=>b[0])),n:Math.max(...BUS.map(b=>b[0])),w:Math.min(...BUS.map(b=>b[1])),e:Math.max(...BUS.map(b=>b[1]))}:null;
 const busKnown=(la,lo)=>BUSBOX&&la>=BUSBOX.s&&la<=BUSBOX.n&&lo>=BUSBOX.w&&lo<=BUSBOX.e;
@@ -666,7 +790,7 @@ function showPoint(ll,quiet){
       rows+=`<div class="row" ${delay}><div class="ic" style="background:${COLOR.mine};color:${fg(COLOR.mine)}">★</div><div class="t"><b>${esc(needName('mine'))}</b><small>${esc(myPlace.name)}</small>${viaTxt(via)}</div><div class="m ${good?'ok':'miss'}">${good?'✓':'✕'} ${Math.round(m)} min</div></div>`;continue;}
     n++; let [best,bd]=nearest(x,y,need,prof);
     const {m,via}=reachTime(bd,need,prof,sp,stops); if(via)best=nearest(ST[via.b].x,ST[via.b].y,need,prof)[0];
-    for(const p of P) if(catsFor(need).includes(p.cat)&&placeOK(p,need,prof)&&need!=='food'){const d=Math.hypot(p.x-x,p.y-y);if(d<=reach&&p!==best)L.circleMarker([p.la,p.lo],{renderer:poiRenderer,pane:'pois',radius:4.5,color:'#fff',weight:1.2,fillColor:COLOR[need],fillOpacity:.95}).bindTooltip(esc(p.name),{className:'poi'}).addTo(poiLayer);}
+    for(const p of P) if(catsFor(need).includes(p.cat)&&placeOK(p,need,prof)&&need!=='food'){const d=Math.hypot(p.x-x,p.y-y);if(d<=reach&&p!==best)L.circleMarker([p.la,p.lo],{renderer:poiRenderer,pane:'pois',radius:5,color:'#3a3a38',weight:.8,fillColor:COLOR[need],fillOpacity:1}).bindTooltip(esc(p.name),{className:'poi'}).addTo(poiLayer);}
     const good=within(m);
     facts.push({need:needName(need),nearest:best?best.name:null,minutes:isFinite(m)?Math.round(m):null,within15:good,by:via?'bus '+TR.l[via.l]:'foot'});
     if(best)drawVia(via,[best.la,best.lo],COLOR[need]);
@@ -683,7 +807,8 @@ function showPoint(ll,quiet){
   const col=ok===n?'var(--good)':ok/n>=.5?'var(--ink)':'var(--bad)';
   const here=barrioAt(x,y);
   document.getElementById('result').innerHTML=`<h2 style="margin-top:0">${t('thisPlace')}${here?' · '+esc(here.name):''}</h2>
-   <div class="score"><b style="color:${col}">${ok}/${n}</b><span>${t('scoreLine',{mode:t(mode+'Word'),who:esc(whoName())})}</span></div>
+   <div class="score"><b>${ok}<small>/${n}</small></b><span>${t('scoreLine',{mode:t(mode+'Word'),who:esc(whoName())})}</span></div>
+   <div class="steps" style="--n:${facts.length}">${facts.map((f,i)=>`<div class="st${f.within15?' on':''}" title="${esc(f.need)}${f.minutes!=null?' · '+f.minutes+' min':''}"><i></i><span>${String(i+1).padStart(2,'0')}</span><em>${esc(f.need)}</em></div>`).join('')}</div>
    <div class="missing ${missing.length?'':'good'}">${missing.length?'<b>'+t('missing')+'</b> '+missing.map(z=>esc(lc(z.name))).join(', ')+'.':t('allGood')}</div>
    <div class="rows">${rows}</div>
    <h2>${t('sameOther')}</h2>${others}
@@ -767,7 +892,7 @@ document.getElementById('handle').onclick=()=>document.body.classList.toggle('sh
 
 // ---------- our classifier in the browser ----------
 let session=null, meta=null;
-async function loadModel(){ort.env.wasm.numThreads=1;meta=await (await fetch('model/model.json?v=11')).json();session=await ort.InferenceSession.create('model/classifier.onnx?v=11');}
+async function loadModel(){ort.env.wasm.numThreads=1;meta=await (await fetch('model/model.json?v=14')).json();session=await ort.InferenceSession.create('model/classifier.onnx?v=14');}
 const CLASS_KEY={'Cultura y ocio':'culture','Deporte':'sport','Farmacia':'pharm','Guardería o colegio':'school','Médico de cabecera':'gp','No sirve':'none','Otro médico o salud':'health','Parque o zona de juegos':'park','Pediatra':'paed','Supermercado':'super','Universidad':'uni'};
 document.getElementById('classify').onclick=async()=>{
   const out=document.getElementById('pred'); const name=document.getElementById('pname').value.trim();
@@ -802,6 +927,6 @@ document.getElementById('introForm').onsubmit=async(e)=>{
 window.App={t,SPORT_KINDS,FOOD_KINDS,addProfile(p){p.name='You';PROFILES.custom=p;current='custom';refresh();}};
 applyLang(); drawStar(); drawHexes();
 </script>
-<script type="module" src="ai.js?v=11"></script>
+<script type="module" src="ai.js?v=14"></script>
 </body>
 </html>
