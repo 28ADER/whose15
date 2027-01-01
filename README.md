@@ -48,11 +48,20 @@ All of them are open models. Nothing is sent to a company server.
 
 **Data.** We downloaded all named places in Aachen from OpenStreetMap with overpass-turbo (about 4,800). We wrote our own rules for what counts as each category and labelled places by hand in a spreadsheet: first 50 carefully, then 250 more (the model is trained on all 300), checking each one (for example: "Hausarztpraxis" means family doctor; a physiotherapist is not a doctor; a butcher is not a full daily shop). Doctors without a specialty were the hardest part.
 
-**Training.** `training/feats.py` turns a name into numbers: all groups of 2 to 4 letters, hashed into 32,768 slots. `training/train2.py` trains a logistic regression (scikit-learn) on our labels and exports it to ONNX. The same features are computed in the browser by `model/features.js`, and the model runs with onnxruntime-web.
+**Training.** The model turns a place into numbers: all groups of 2 to 4 letters of its name, its OpenStreetMap tag, its speciality and, since version 3, its website and e-mail domain, description and operator, hashed into 32,768 slots. A doctor called "Dr. Weber" says nothing, but a website like "hausarzt-weber" does. `training/train3.py` trains a logistic regression (scikit-learn) and exports it to ONNX. Our own labels count three times as much as the category OpenStreetMap gives. The model also learns from the name alone, so the box on the page works with just a name. The same features are computed in the browser by `model/features.js`, and the model runs with onnxruntime-web. (`train2.py` is the earlier version.)
 
-**Result.** On 83 places we kept apart for testing, the model is right about 76 % of the time, against 46 % for simple keyword rules. For doctors without a specialty it is right about half the time, so we checked those by hand.
+**Result.** We measure it in two ways.
 
-**On the page.** Every place in the results shows what our model thinks of it, for example "our model: pharmacy 99 %", or "checked by hand". The box "Try our classifier" lets you type any name and see the model's guess. `training/predict_places.py` stores the model's guess for every place in `data/places.js`.
+| | Version 2 | Version 3 |
+|---|---|---|
+| The 83 places we labelled first (kept apart for testing) | 76 % | 78 % |
+| Doctors without a speciality among them (41) | 51 % | 61 % |
+| Cross-validation over all 333 places we labelled | – | 91 % |
+| Doctors without a speciality, cross-validation | 57 % | 76 % |
+
+Simple keyword rules get 46 % on the 83 places. The 83 are the hardest group, because we chose them first and many are doctors; that is why the cross-validation number is higher. Doctors are still the weak point: from the name alone you often cannot tell a family doctor from a specialist. We made a list of the 100 places where the model is least sure (82 of them doctors) to check by hand next.
+
+**On the page.** Every place in the results shows what our model thinks of it, for example "our model: pharmacy 99 %", or "checked by hand". The box "Try our classifier" lets you type any name and see the model's guess. `training/predict_places3.py` stores the model's guess for every place in `data/places.js`, using everything we know about the place from OpenStreetMap.
 
 ## 5. How it works
 
