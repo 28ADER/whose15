@@ -61,6 +61,17 @@ We labelled in three rounds: 83 places first, then 250, then the 100 places wher
 
 Simple keyword rules get 46 % on the 83 places. The 83 are small and hard (half of them doctors), so one or two places move the number by 2–3 points; the cross-validation, with the same 15 train/test splits for both models, is the fairer comparison, and there round 3 helps, above all with doctors. In round 3 the model was wrong about only 3 of the 82 doctors; the other mistakes were street names with no tag. All 71 family doctors and paediatricians on the map are now checked by hand.
 
+We also compared our model with a general language model, as we had planned. We gave Qwen 2.5 (0.5B, the small model the page can use) the same 83 places with the same information our model gets from OpenStreetMap: name, tag and speciality, plus a short description of each category. It ran in the browser on a laptop CPU. The bigger 1.5B version did not fit in the browser's memory on our laptop.
+
+| | Our model (name, tag, speciality) | Qwen 2.5 0.5B |
+|---|---|---|
+| The 83 test places | 72 % | 29 % (41 % if we also accept clear synonyms like "theater" or "dentist") |
+| Doctors without a speciality (41) | 49 % | 2 % (7 % with synonyms) |
+| Time per place | under 1 ms | about 12 s |
+| Download | 1.8 MB | about 400 MB |
+
+(With the website and e-mail domain, which the language model did not get, our model reaches the 76 % in the table above.) For almost every doctor the language model just answered "medicine": it does not know which names in Aachen belong to family doctors, and it has no way to learn it from our labels. It did well where the OpenStreetMap tag already says everything (pharmacies, schools, parks, the university). A bigger model such as Llama 3.1 8B would probably do better, but it needs about 5 GB and a computer with Ollama (`training/ollama_clasificar.py`). The test is in `training/llm_compare.js`, the answers in `training/results_llm_qwen05.csv`.
+
 On the page, every place in the results shows what our model thinks of it, for example "our model: pharmacy 99 %", or "checked by hand". The box "Try our classifier" lets you type any name and see the model's guess. `training/predict_places3.py` stores the model's guess for every place in `data/places.js`, using everything we know about the place from OpenStreetMap.
 
 ## 5. How it works
@@ -90,7 +101,7 @@ What we learned from testing with 10 people (ages 16 to 74):
   - Opening hours are not included (a pharmacy closed at night does not help a nurse on night shift).
   - The bus mode uses one time of day (Tuesday morning) and no changes between lines. Evenings, Sundays and trips with a change are not included. What it showed: in Aachen the bus adds little inside 15 minutes, because walking to the stop and waiting already take half of the time. Across the map, the share of covered needs grows only by about 2 to 3 points (for example 55 % to 57 % for a person without a car), but at some edges, like the south of Burtscheid, it turns 1 of 6 into 6 of 6.
   - Only one person at a time. Several testers asked for two people (for example a carer and her mother) or for two or three daily places.
-  - Bus stop data covers only central Aachen.
+  - The bus stops shown on the map come from OpenStreetMap and stop a little before the southern edge of the map, so some outer points show no stop even if there is one.
   - The neighbourhood names are points, so borders between neighbourhoods are approximate. We do not explain *why* a neighbourhood lacks something (for example a 1960s estate planned around the car); that is discussed in our essay, not on the page.
 
 ## Files
@@ -107,7 +118,7 @@ whose15/data/green.js          share of green around each grid point (OpenStreet
 whose15/data/transit.js        bus and train trips from the AVV timetable (built by training/build_transit.py)
 whose15/data/rules.js          profiles, speeds and needs
 whose15/model/                 our trained classifier (ONNX) and its features
-whose15/training/              Python scripts: dataset, features, training, predictions
+whose15/training/              scripts: dataset, features, training, predictions, comparison with a language model
 whose15/lib/                   Leaflet, MapLibre GL and onnxruntime-web (local copies)
 ```
 
