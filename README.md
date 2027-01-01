@@ -2,7 +2,7 @@
 
 A web map of Aachen that shows what you can reach in 15 minutes on foot, depending on who you are.
 
-**Live site:** https://28ader.github.io/whose15/whose15/
+Live site: https://28ader.github.io/whose15/whose15/
 Student project for *Intelligence From the Field* (WS 2026/27), RWTH Aachen.
 Mercedes Palomino García-Ortega, Adrián Arribas Rueda.
 
@@ -44,13 +44,13 @@ All of them are open models. Nothing is sent to a company server.
 
 ## 4. The model we trained ourselves
 
-**Why.** OpenStreetMap often tags a place only as `amenity=doctors`, without saying if it is a family doctor or a specialist, and some places are tagged wrongly (in our tests a petrol station and a gift shop showed up as "supermarkets"). Our model reads the *name* of a place and decides what it is.
+OpenStreetMap often tags a place only as `amenity=doctors`, without saying if it is a family doctor or a specialist, and some places are tagged wrongly (in our tests a petrol station and a gift shop showed up as "supermarkets"). Our model reads the *name* of a place and decides what it is.
 
-**Data.** We downloaded all named places in Aachen from OpenStreetMap with overpass-turbo (about 4,800). We wrote our own rules for what counts as each category and labelled places by hand in a spreadsheet: first 50 carefully, then 250 more (the model is trained on all 300), checking each one (for example: "Hausarztpraxis" means family doctor; a physiotherapist is not a doctor; a butcher is not a full daily shop). Doctors without a specialty were the hardest part.
+We downloaded all named places in Aachen from OpenStreetMap with overpass-turbo (about 4,800). We wrote our own rules for what counts as each category and labelled places by hand in a spreadsheet: first 50 carefully, then 250 more (the model is trained on all 300), checking each one (for example: "Hausarztpraxis" means family doctor; a physiotherapist is not a doctor; a butcher is not a full daily shop). Doctors without a specialty were the hardest part.
 
-**Training.** The model turns a place into numbers: all groups of 2 to 4 letters of its name, its OpenStreetMap tag, its speciality and, since version 3, its website and e-mail domain, description and operator, hashed into 32,768 slots. A doctor called "Dr. Weber" says nothing, but a website like "hausarzt-weber" does. `training/train3.py` (with `--more training/labels_round3_100.xlsx` for the third round) trains a logistic regression (scikit-learn) and exports it to ONNX. Our own labels count three times as much as the category OpenStreetMap gives. The model also learns from the name alone, so the box on the page works with just a name. The same features are computed in the browser by `model/features.js`, and the model runs with onnxruntime-web. (`train2.py` is the earlier version.)
+The model turns a place into numbers: all groups of 2 to 4 letters of its name, its OpenStreetMap tag, its speciality and, since version 3, its website and e-mail domain, description and operator, hashed into 32,768 slots. A doctor called "Dr. Weber" says nothing, but a website like "hausarzt-weber" does. `training/train3.py` (with `--more training/labels_round3_100.xlsx` for the third round) trains a logistic regression (scikit-learn) and exports it to ONNX. Our own labels count three times as much as the category OpenStreetMap gives. The model also learns from the name alone, so the box on the page works with just a name. The same features are computed in the browser by `model/features.js`, and the model runs with onnxruntime-web. (`train2.py` is the earlier version.)
 
-**Result.** We labelled in three rounds: 83 places first, then 250, then the 100 places where the model was least sure (82 of them doctors; Claude proposed each label with a source, such as the OSM speciality, the practice's website or a doctors' directory, and we checked them). We measure the model in two ways.
+We labelled in three rounds: 83 places first, then 250, then the 100 places where the model was least sure (82 of them doctors; Claude proposed each label with a source, such as the OSM speciality, the practice's website or a doctors' directory, and we checked them). We measure the model in two ways.
 
 | | Version 2 | Version 3 | Version 3 + round 3 |
 |---|---|---|---|
@@ -61,22 +61,22 @@ All of them are open models. Nothing is sent to a company server.
 
 Simple keyword rules get 46 % on the 83 places. The 83 are small and hard (half of them doctors), so one or two places move the number by 2–3 points; the cross-validation, with the same 15 train/test splits for both models, is the fairer comparison, and there round 3 helps, above all with doctors. In round 3 the model was wrong about only 3 of the 82 doctors; the other mistakes were street names with no tag. All 71 family doctors and paediatricians on the map are now checked by hand.
 
-**On the page.** Every place in the results shows what our model thinks of it, for example "our model: pharmacy 99 %", or "checked by hand". The box "Try our classifier" lets you type any name and see the model's guess. `training/predict_places3.py` stores the model's guess for every place in `data/places.js`, using everything we know about the place from OpenStreetMap.
+On the page, every place in the results shows what our model thinks of it, for example "our model: pharmacy 99 %", or "checked by hand". The box "Try our classifier" lets you type any name and see the model's guess. `training/predict_places3.py` stores the model's guess for every place in `data/places.js`, using everything we know about the place from OpenStreetMap.
 
 ## 5. How it works
 
-1. **You describe yourself.** Two layers read your sentence (`understand.js`, `ai.js`):
+1. You describe yourself. Two layers read your sentence (`understand.js`, `ai.js`):
    - word rules in English, Spanish and German find clear things: your age, "wheelchair", "no car", "kids", "dog", and likes and dislikes ("I play tennis", "mag keine Pizza");
    - the language model compares each part of your sentence with short example sentences for every need ("I take pills every day", "I have a dog"…) and adds needs whose meaning is close.
 
-   The card **"What I understood"** shows every result and *why*: "you wrote «dog»", or "the language model read «voy mucho al médico» as close to 'I see my doctor regularly'". You can remove anything that is wrong. Things the map has no data for (gluten-free food, padel, slopes…) are listed instead of being ignored.
-2. **Walking time.** Straight-line distance × 1.25 (streets are not straight) ÷ your pace. A need is covered if the nearest matching place is 15 minutes or less. Pace and needs can be changed by hand; there is also a bike mode (15 km/h).
-3. **On foot + bus.** From the AVV timetable (GTFS, CC0) we built `data/transit.js` with `training/build_transit.py`: for a normal Tuesday between 9:00 and 12:00, every stop in Aachen and the stops you can reach from it on one bus or train without changing. For each pair we keep the average wait (half the time between departures) and the usual ride time. A need is covered by bus if walk to the stop + wait + ride + walk from the stop is 15 minutes or less. The result shows the line and each part of the trip, for example "Bus 51 / 11: 3 min walk to Waldfriedhof, ~3 min wait, 7 min to Burtscheid, 1 min walk".
-4. **The map.** A grid of points over Aachen; for each point we count how many of your needs are covered. The blue "clouds" (a heatmap drawn with MapLibre) are stronger where more is covered.
-5. **A point.** Tap the map or search an address. You get the score (for example 3/6), the nearest place for each need, what is missing, and the same point for the other profiles. "Explain in words" writes a short summary; with the optional large model, the summary is written by the model using only these numbers.
+   The card "What I understood" shows every result and why: "you wrote «dog»", or "the language model read «voy mucho al médico» as close to 'I see my doctor regularly'". You can remove anything that is wrong. Things the map has no data for (gluten-free food, padel, slopes…) are listed instead of being ignored.
+2. Walking time. Straight-line distance × 1.25 (streets are not straight), divided by your pace. A need is covered if the nearest matching place is 15 minutes or less. Pace and needs can be changed by hand; there is also a bike mode (15 km/h).
+3. On foot + bus. From the AVV timetable (GTFS, CC0) we built `data/transit.js` with `training/build_transit.py`: for a normal Tuesday between 9:00 and 12:00, every stop in Aachen and the stops you can reach from it on one bus or train without changing. For each pair we keep the average wait (half the time between departures) and the usual ride time. A need is covered by bus if walk to the stop + wait + ride + walk from the stop is 15 minutes or less. The result shows the line and each part of the trip, for example "Bus 51 / 11: 3 min walk to Waldfriedhof, ~3 min wait, 7 min to Burtscheid, 1 min walk".
+4. The map. A grid of points over Aachen; for each point we count how many of your needs are covered. The blue "clouds" (a heatmap drawn with MapLibre) are stronger where more is covered.
+5. A point. Tap the map or search an address. You get the score (for example 3/6), the nearest place for each need, what is missing, and the same point for the other profiles. "Explain in words" writes a short summary; with the optional large model, the summary is written by the model using only these numbers.
 
-6. **Where would I live best?** The button under your needs gives every point of the grid a score for you and adds the scores up by neighbourhood. Every need counts once; what you said yourself (or added by hand) counts double, and closer is a bit better than just inside 15 minutes. If your sentence says what kind of place you like, that counts too: "nature" adds how much green is within 400 m (forest, meadows, big parks, from OpenStreetMap, `data/green.js`), "quiet" or "lively" adds how many cafés, restaurants and cultural places are around. The map outlines the best 12 % of Aachen for you and lists the five best neighbourhoods (names from OpenStreetMap, `data/barrios.js`).
-7. **Lines along the streets.** For a bus trip, the walk to the stop, the ride and the walk at the end are drawn along real streets with the OSRM servers of openstreetmap.de. The bus ride follows the road network, which is close to the bus route but not exact. The minutes are still calculated as described above.
+6. Where would I live best? The button under your needs gives every point of the grid a score for you and adds the scores up by neighbourhood. Every need counts once; what you said yourself (or added by hand) counts double, and closer is a bit better than just inside 15 minutes. If your sentence says what kind of place you like, that counts too: "nature" adds how much green is within 400 m (forest, meadows, big parks, from OpenStreetMap, `data/green.js`), "quiet" or "lively" adds how many cafés, restaurants and cultural places are around. The map outlines the best 12 % of Aachen for you and lists the five best neighbourhoods (names from OpenStreetMap, `data/barrios.js`).
+7. Lines along the streets. For a bus trip, the walk to the stop, the ride and the walk at the end are drawn along real streets with the OSRM servers of openstreetmap.de. The bus ride is the lime line. It follows the road network, which is close to the real bus route but not the same. The minutes are still calculated as described above.
 
 Profiles, speeds and needs are in `whose15/data/rules.js`.
 
