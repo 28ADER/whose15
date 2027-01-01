@@ -1,6 +1,7 @@
-// Same features as feats.py: character 2-4-grams, FNV-1a hash, log counts, L2 norm
-function placeFeatures(name, tag, spec, dim){
-  const t = (" " + name + " | " + (tag||"") + " | " + (spec||"") + " ").toLowerCase();
+// Same features as training/train3.py: character 2-4-grams, FNV-1a hash, log counts, L2 norm
+function placeFeatures(name, tag, spec, extra, dim){
+  // must match text_of() in training/train3.py: " name | tag | speciality | website, description... "
+  const t = (" " + name + " | " + (tag||"") + " | " + (spec||"") + " | " + (extra||"") + " ").toLowerCase();
   const counts = new Map();
   for (const n of [2,3,4]) for (let i=0;i+n<=t.length;i++){
     let h = 0x811c9dc5;

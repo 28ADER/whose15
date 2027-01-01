@@ -19,7 +19,12 @@
   4
  ],
  "hash": "fnv1a32",
- "text": "\" {name} | {tag} | {spec} \".lower()",
- "test_accuracy": 0.759,
- "test_size": 83
+ "text": "\" {name} | {tag} | {spec} | {extra} \".lower()",
+ "version": 3,
+ "test_accuracy": 0.783,
+ "test_size": 83,
+ "test_doctors": 0.61,
+ "cv_accuracy": 0.913,
+ "cv_size": 333,
+ "cv_doctors": 0.756
 }
