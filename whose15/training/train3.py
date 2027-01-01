@@ -9,7 +9,9 @@ What is new compared with train2.py:
   * We measure it in two ways: on the same 83 hand-labelled places as before (so the numbers can be
     compared) and with 5-fold cross-validation over all 333 places labelled by us.
 
-Run:  python training/train3.py dataset.csv Aachen_lugares_v2.xlsx export1.json [export2.json ...]
+Run:  python training/train3.py dataset.csv Aachen_lugares_v2.xlsx export1.json [export2.json ...] [--more Aachen_revisar_100_dudosos.xlsx]
+  --more adds a later round of labels: the 100 places where the model was least sure (82 doctors),
+  proposed by Claude with a source for each one and checked by us.
 Writes model/classifier.onnx, model/model.json and training/labels_v3.json (all labels, for predict_places.py).
 """
 import csv, json, math, re, sys
@@ -64,7 +66,7 @@ def extra_of(tags, tag):
     return ' '.join(parts)
 
 
-def load(dataset, xlsx, exports):
+def load(dataset, xlsx, exports, more=None):
     rows = list(csv.DictReader(open(dataset, encoding='utf-8')))
     wb = openpyxl.load_workbook(xlsx, data_only=True)
     lab = {r[0]: (r[8] or r[5]) for r in wb['Etiquetar 250'].iter_rows(min_row=4, values_only=True) if r[0]}
@@ -74,6 +76,14 @@ def load(dataset, xlsx, exports):
     for f in exports:
         for e in json.load(open(f))['elements']:
             tags[f"{e['type']}/{e['id']}"] = e.get('tags', {})
+    if more:   # later round of labels (sheet «Revisar»: A = OSM id, B = name, C = tag, D = speciality, J = label)
+        by_id = {r['id']: r for r in rows}
+        for v in openpyxl.load_workbook(more, data_only=True)['Revisar'].iter_rows(min_row=2, values_only=True):
+            if not v[0] or not v[9]: continue
+            r = by_id.get(v[0])
+            if r is None:
+                r = {'id': v[0], 'name': v[1], 'tag': v[2] or '', 'spec': v[3] or ''}; rows.append(r); by_id[v[0]] = r
+            r['label'] = v[9]; r['source'] = 'manual100'
     for r in rows: r['extra'] = extra_of(tags.get(r['id'], {}), r['tag'])
     return rows
 
@@ -91,7 +101,9 @@ def fit(osm, own):
 
 
 if __name__ == '__main__':
-    rows = load(sys.argv[1], sys.argv[2], sys.argv[3:])
+    args = sys.argv[1:]; more = None
+    if '--more' in args: i = args.index('--more'); more = args[i + 1]; del args[i:i + 2]
+    rows = load(args[0], args[1], args[2:], more)
     osm = [r for r in rows if r['source'] == 'osm']
     own = [r for r in rows if r['source'] != 'osm']
     first = [r for r in own if r['source'] == 'manual']        # the 83 we labelled first: the old test
@@ -111,7 +123,7 @@ if __name__ == '__main__':
             mm = fit(osm, [own[i] for i in tr]); te_rows = [own[i] for i in te]
             pp = mm.predict(X(te_rows)); yy = yo[te]
             acc.append(np.mean(pp == yy)); dacc += [pp[i] == yy[i] for i, r in enumerate(te_rows) if is_doc(r)]
-    cv = dict(size=len(own), accuracy=float(np.mean(acc)), doctors=float(np.mean(dacc)))
+    cv = dict(size=len(own), accuracy=float(np.mean(acc)), doctors=float(np.mean(dacc)), doctors_n=len(dacc) // 2)
     print('same 83 as before:', hold); print('cross-validation:', cv)
 
     # 3. final model on everything
